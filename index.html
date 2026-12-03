@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Tracker</title>
+<!-- Handwriting font for sticky notes (falls back to handwriting fonts already on the computer when offline) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root { --side: #fafafa; --line: #e6e6e6; --text: #1f1f1f; --mut: #8c8c8c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; color: var(--text);
+    font: 14px/1.45 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+  .app { display: flex; height: 100vh; }
+
+  /* Sidebar (open / close with the ☰ button) */
+  aside { width: 240px; flex: none; background: var(--side); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; overflow: hidden; transition: width .24s cubic-bezier(.2,.9,.25,1); }
+  .app { position: relative; }
+  /* Tab on the sidebar's edge: click to slide it closed / open */
+  #sideHandle { position: absolute; top: 50%; left: 240px; transform: translate(-50%, -50%); z-index: 25;
+    width: 20px; height: 48px; border-radius: 10px; background: #fff; border: 1px solid var(--line); color: var(--mut);
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    transition: left .24s cubic-bezier(.2,.9,.25,1), transform .24s cubic-bezier(.2,.9,.25,1), color .15s, box-shadow .15s; }
+  #sideHandle:hover { color: var(--text); box-shadow: 0 3px 12px rgba(0,0,0,.14); }
+  #sideHandle:active { transform: translate(-50%, -50%) scale(.92); }
+  #sideHandle svg { transition: transform .24s cubic-bezier(.2,.9,.25,1); }
+  .app.closed #sideHandle { left: 0; transform: translate(4px, -50%); }
+  .app.closed #sideHandle:active { transform: translate(4px, -50%) scale(.92); }
+  .app.closed #sideHandle svg { transform: rotate(180deg); }
+  .app.closed aside { width: 0; border-right: 0; }
+  .side-in { width: 240px; padding: 18px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; }
+  .label { font-size: 12px; color: var(--mut); margin: 0 0 8px; }
+  .tree-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
+  .tree-item:hover { background: #f0f0f0; }
+  .tree-item.cur { background: #ececec; font-weight: 600; }
+  .tree-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-item .pct { font-size: 12px; color: var(--mut); font-weight: 400; }
+  .tree-item .x { display: none; color: var(--mut); font-size: 12px; }
+  .tree-item:hover .x { display: inline; }
+  .tree-item .x:hover { color: #c0392b; }
+  .add-tree { color: var(--mut); margin: 6px 0 28px; text-align: left; }
+  .add-tree:hover { color: var(--text); }
+  .nums { font-size: 13px; color: var(--mut); margin-bottom: 10px; }
+  .nums b { color: var(--text); font-weight: 600; }
+  .log { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .log li { padding: 5px 0; }
+  .log li small { color: var(--mut); margin-left: 4px; }
+  .foot { margin-top: auto; padding-top: 20px; font-size: 12px; color: var(--mut); display: flex; gap: 12px; }
+  .foot button:hover { color: var(--text); }
+
+  /* Top bar */
+  main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .top { height: 52px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .toggle { width: 28px; height: 28px; border-radius: 6px; color: var(--mut); font-size: 16px; }
+  .toggle:hover { background: #f0f0f0; color: var(--text); }
+  .logo { width: 32px; height: 32px; flex: none; }
+  .crumbs { flex: 1; min-width: 0; display: flex; gap: 6px; align-items: center; color: var(--mut); white-space: nowrap; overflow: hidden; }
+  .crumbs button:hover { color: var(--text); }
+  .crumbs button.cur { color: var(--text); font-weight: 600; }
+  .top .txt { color: var(--mut); font-size: 13px; }
+  .top .txt:hover { color: var(--text); }
+  .overall { font-size: 13px; color: var(--mut); }
+
+  /* Whiteboard — graph paper: bold line every 5 squares, fine line every square */
+  #view { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; background-color: #fff;
+    background-image:   /* fainter paper here so the cards are easy to read */
+      linear-gradient(#e1eaf4 1px, transparent 1px), linear-gradient(90deg, #e1eaf4 1px, transparent 1px),
+      linear-gradient(#f2f6fa 1px, transparent 1px), linear-gradient(90deg, #f2f6fa 1px, transparent 1px); }
+  #view.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke-width: 2.5; opacity: .6; }
+  #edges path.ok { opacity: .9; }
+  #edges path.ghost { stroke-dasharray: 5 5; opacity: .35; }
+
+  /* Cards — --c is the card's color */
+  .node { --c: #4a4a4a; position: absolute; width: 220px; border: 2px solid var(--c); border-radius: 10px;
+    background: color-mix(in srgb, var(--c) 7%, #fff); padding: 11px 13px; cursor: pointer; user-select: none;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 35%, transparent), 0 4px 12px rgba(0,0,0,.07); }
+  .node:hover { box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 50%, transparent), 0 6px 16px rgba(0,0,0,.1); }
+  .node.dragging { cursor: grabbing; box-shadow: 0 10px 24px rgba(0,0,0,.14); z-index: 5; }
+  .node.root { border-width: 3px; cursor: default; }
+  .node.done { background: color-mix(in srgb, var(--c) 18%, #fff); }
+  .row { display: flex; gap: 10px; align-items: flex-start; }
+  .check { flex: none; width: 18px; height: 18px; margin-top: 1px; border: 2px solid var(--c); border-radius: 5px;
+    background: #fff; color: transparent; font-size: 12px; font-weight: 700; line-height: 14px; text-align: center; }
+  /* Marker check: a stroke drawn over the box (bigger than the box, like a quick hand mark) */
+  .check, .item .box { position: relative; overflow: visible; color: transparent; }
+  .mk { position: absolute; left: -4px; top: -9px; width: 28px; height: 28px; overflow: visible; pointer-events: none; }
+  .mk path { fill: none; stroke: #1f1f1f; stroke-width: 3.3; stroke-linecap: round; stroke-linejoin: round; opacity: .92;
+    stroke-dasharray: 34; stroke-dashoffset: 34; }
+  .node .check .mk path { stroke: var(--c); }
+  .item.on .mk path, .node.done .check .mk path { stroke-dashoffset: 0; }
+  .just .mk path { animation: draw .3s cubic-bezier(.6,.05,.35,1) both; }
+  .just .check, .just .box { animation: thunk .32s ease-out; }
+  @keyframes draw { from { stroke-dashoffset: 34; } to { stroke-dashoffset: 0; } }
+  @keyframes thunk { 0% { transform: scale(1); } 35% { transform: scale(.82); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .title { flex: 1; min-width: 0; word-break: break-word; outline: none; font-size: 16.5px; font-weight: 500; line-height: 1.3; }
+  .node.root .title { font-weight: 700; font-size: 19px; }
+  .kind { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--mut); margin-bottom: 2px; }
+  /* marker cross-out: drawn through every line of the text */
+  .sx { --ink: #1f1f1f; background-image: linear-gradient(var(--ink), var(--ink)); background-repeat: no-repeat;
+    background-position: 0 58%; background-size: 0 2.6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .node .sx { --ink: var(--c); }
+  .node.done .sx, .item.on .sx { background-size: 100% 2.6px; }
+  .node.just .sx, .item.just .sx { animation: strike .26s .2s cubic-bezier(.5,0,.3,1) backwards; }
+  @keyframes strike { from { background-size: 0 2.6px; } to { background-size: 100% 2.6px; } }
+  .title[contenteditable="true"] { cursor: text; user-select: text; border-bottom: 1px solid var(--c); text-decoration: none; opacity: 1; }
+  .prog { display: flex; align-items: center; gap: 8px; margin-top: 9px; font-size: 12.5px; color: #666; white-space: nowrap; }
+  .bar { flex: 1; height: 6px; background: color-mix(in srgb, var(--c) 15%, #fff); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--c); }
+  .link { display: block; margin-top: 6px; font-size: 12px; color: var(--mut); text-decoration: underline; text-underline-offset: 2px; }
+  .link:hover { color: var(--text); }
+  .acts { display: none; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; color: var(--mut); }
+  .node:hover .acts { display: flex; }
+  .acts button { white-space: nowrap; }
+  .acts button:hover { color: var(--text); }
+  .acts .del { margin-left: auto; }
+  .acts .del:hover { color: #c0392b; }
+
+  /* Calendar cards (year / month / day) */
+  .node.period { --c: #1f1f1f; background: #fff; }
+  .node.period .title { font-weight: 700; }
+  .node.year .title { font-size: 21px; }
+  .node.month .title { font-size: 18px; }
+  .chev { color: var(--mut); font-size: 15px; margin-right: 5px; }
+  .node.today { --c: #3a7bd5; border-width: 3px; }
+  .node.add { border: 2px dashed #b9c9dc; background: rgba(255,255,255,.9); box-shadow: none; color: var(--mut);
+    text-align: center; padding: 9px; }
+  .node.add:hover { color: var(--text); border-color: #7f9cc0; }
+
+  /* Year / Month / Day switch */
+  .scale { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+  .scale button { padding: 5px 16px; border-radius: 6px; color: var(--mut); }
+  .scale button:hover { color: var(--text); }
+  .scale button.on { background: var(--text); color: #fff; }
+  .zoom { position: absolute; right: 14px; bottom: 14px; display: flex; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .zoom button { width: 30px; height: 28px; color: var(--mut); }
+  .zoom button:hover { color: var(--text); }
+  .zoom button + button { border-left: 1px solid var(--line); }
+
+  /* Board — sticky notes on graph paper */
+  #board { position: relative; flex: 1; overflow: auto; display: none; background-color: #fff;
+    background-image:
+      linear-gradient(#cfdff0 1px, transparent 1px), linear-gradient(90deg, #cfdff0 1px, transparent 1px),
+      linear-gradient(#ebf2f9 1px, transparent 1px), linear-gradient(90deg, #ebf2f9 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; background-attachment: local; }
+  #boardInner { position: relative; min-width: 100%; min-height: 100%; }
+  /* Handwriting: Caveat (online), then handwriting fonts already on the computer */
+  .note, .mini { font-family: "Caveat", "Patrick Hand", "Segoe Print", "Ink Free", "Bradley Hand", cursive;
+    color: #2b2b2b; line-height: 1.15; }
+  .note { font-size: 21px; }
+  .note .ntitle { font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: .2px; }
+  .note .dates, .note .due { font-size: 16px; }
+  .note .additem { font-size: 19px; }
+  .note .clears { font-size: 16px; }
+  .note .item .box { margin-top: 4px; }
+  .mini { font-size: 19px !important; }
+  .mini b { font-weight: 700; font-size: 23px !important; line-height: 1.05; }
+  .swatches { display: none; gap: 6px; margin-top: 8px; }
+  .note:hover .swatches { display: flex; }
+  .swatches button { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+  .swatches button:hover { transform: scale(1.2); }
+  .swatches button.on { outline: 2px solid rgba(0,0,0,.55); outline-offset: 1px; }
+  /* A sticky note: glue strip at the top, slight tilt, bottom edge lifted a little off the paper */
+  .note { --n: #fff3a8; --tilt: 0deg; position: absolute; width: 230px; padding: 14px 16px 12px;
+    background: linear-gradient(to bottom, rgba(0,0,0,.05), rgba(0,0,0,0) 26px), linear-gradient(to bottom right, rgba(255,255,255,.25), rgba(0,0,0,.03)), var(--n);
+    border-radius: 1px 1px 3px 8px / 1px 1px 3px 4px; cursor: grab; user-select: none;
+    transform: rotate(var(--tilt)); transform-origin: 50% 0;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 12px -8px rgba(0,0,0,.28), 6px 4px 10px -8px rgba(0,0,0,.2);
+    transition: transform .35s cubic-bezier(.2,.9,.3,1.35), box-shadow .3s ease; }
+  /* Peeled off: bottom lifts toward you, it tips a little and casts a bigger shadow */
+  .note.dragging { cursor: grabbing; z-index: 9999 !important;
+    transform: rotate(calc(var(--tilt) + 2.5deg)) perspective(700px) rotateX(16deg) scale(1.06);
+    box-shadow: 0 2px 3px rgba(0,0,0,.1), 0 28px 30px -12px rgba(0,0,0,.38);
+    transition: transform .15s ease-out, box-shadow .15s ease-out; }
+  /* Pressed back down */
+  @keyframes place { 0% { transform: rotate(var(--tilt)) scale(1.03); } 45% { transform: rotate(var(--tilt)) scale(.97); }
+    75% { transform: rotate(var(--tilt)) scale(1.01); } 100% { transform: rotate(var(--tilt)) scale(1); } }
+  .note.placed { animation: place .35s ease-out; }
+  .ntitle { font-size: 16px; font-weight: 600; margin-right: 14px; word-break: break-word; outline: none; }
+  .ntitle[contenteditable="true"] { cursor: text; user-select: text; border-bottom: 1px solid rgba(0,0,0,.4); }
+  .dates { display: flex; justify-content: space-between; gap: 8px; margin: -4px 16px 6px 0; font-size: 11px; color: rgba(0,0,0,.5); }
+  .due { font-size: 11px; color: rgba(0,0,0,.6); text-decoration: underline dotted; text-underline-offset: 2px; }
+  .due:hover { color: #000; }
+  .due.late { color: #c0392b; font-weight: 600; }
+  .items { margin-top: 8px; }
+  .item { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; cursor: pointer; }
+  .item .box { flex: none; width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid rgba(0,0,0,.45); border-radius: 3px;
+    color: transparent; font-size: 11px; line-height: 13px; text-align: center; font-weight: 700; }
+  .item .it { flex: 1; word-break: break-word; }
+  .item .ix, .note .nx { display: none; color: rgba(0,0,0,.4); }
+  .item:hover .ix { display: inline; }
+  .note:hover .nx { display: block; }
+  .item .ix:hover, .note .nx:hover { color: #c0392b; }
+  .note .nx { position: absolute; top: 6px; right: 9px; font-size: 15px; }
+  .additem { width: 100%; margin-top: 8px; padding: 6px 0 0; border: 0; border-top: 1px dashed rgba(0,0,0,.18);
+    background: transparent; font: inherit; font-size: 13px; outline: none; }
+  .additem::placeholder { color: rgba(0,0,0,.4); }
+  .clears { margin-top: 6px; font-size: 11px; color: rgba(0,0,0,.55); }
+  .empty-board { position: absolute; top: 40%; left: 0; right: 0; text-align: center; color: var(--mut); }
+
+  /* Calendar — month summary of finished notes */
+  /* A paper wall calendar. Colors come from the chosen theme (set as variables on #cal). */
+  #cal { --wall: #f3ece0; --paper: #fffdf8; --line: #e6d9c3; --ink: #3d2f22; --muted: #a08a70; --accent: #c0392b;
+    --head: color-mix(in srgb, var(--line) 25%, var(--paper)); --sel: color-mix(in srgb, var(--accent) 9%, var(--paper));
+    --out: color-mix(in srgb, var(--wall) 25%, var(--paper));
+    flex: 1; overflow: auto; display: none; padding: 40px 32px 60px; background: var(--wall); transition: background .3s; }
+  .calpage { position: relative; max-width: 1060px; margin: 0 auto; padding: 46px 30px 30px; background: var(--paper);
+    border-radius: 4px 4px 8px 8px; color: var(--ink);
+    font-family: "Caveat", "Patrick Hand", "Segoe Print", "Ink Free", cursive;
+    box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 16px 34px -14px rgba(0,0,0,.32); }
+  /* binder rings across the top */
+  .calpage::before { content: ''; position: absolute; top: -12px; left: 36px; right: 36px; height: 30px;
+    background: radial-gradient(ellipse 5px 13px at 50% 50%, #8b7b67 0 4px, #5f5243 4.5px 5px, transparent 5.5px) 0 0 / 44px 30px repeat-x; }
+  .calpage::after { content: ''; position: absolute; top: 14px; left: 36px; right: 36px; height: 10px;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--wall) 70%, #000 8%) 0 4px, transparent 4.5px) 0 0 / 44px 10px repeat-x; }
+  .calhead { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .calhead h2 { margin: 0; font-size: 48px; font-weight: 700; min-width: 300px; text-align: center; color: var(--ink); }
+  .calhead button { color: var(--muted); font-size: 34px; padding: 0 12px; font-family: inherit; }
+  .calhead button:hover { color: var(--ink); }
+  .calsum { text-align: center; font-size: 22px; color: var(--muted); margin: 2px 0 18px; }
+  .calsum b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1.5px solid var(--line); border-left: 1.5px solid var(--line); }
+  .dow { text-align: center; font-size: 20px; font-weight: 700; color: var(--muted); padding: 4px 0;
+    border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); background: var(--head); }
+  .cell { min-height: 118px; padding: 4px 7px 8px; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line);
+    cursor: pointer; overflow: hidden; transition: background .15s; }
+  .cell:hover { background: var(--head); }
+  .cell.sel { background: var(--sel); }
+  .cell.out { background: var(--out); color: color-mix(in srgb, var(--muted) 55%, var(--paper)); }
+  .grid > :nth-child(7n+1) { color: var(--accent); }          /* Sundays in the accent color, like a paper calendar */
+  .grid > .out:nth-child(7n+1) { color: color-mix(in srgb, var(--accent) 40%, var(--paper)); }
+  .cell .num { display: inline-block; min-width: 32px; font-size: 24px; font-weight: 700; text-align: center; }
+  .cell.today .num { color: var(--accent); border: 2.5px solid var(--accent); border-radius: 52% 46% 55% 44% / 48% 55% 45% 52%;
+    transform: rotate(-7deg); padding: 0 3px; }
+  #cal .detail h3 { color: var(--ink); }
+  #cal .detail h4, #cal .more, #cal .opencount, #cal .cal-empty { color: var(--muted); }
+
+  /* Board backgrounds (the same classes paint the little preview tiles in the Theme picker) */
+  .tile.bt-graph { background-color: #fff;
+    background-image: linear-gradient(#cfdff0 1px, transparent 1px), linear-gradient(90deg, #cfdff0 1px, transparent 1px);
+    background-size: 10px 10px; }
+  #board.bt-cork, .tile.bt-cork { background-color: #c89f6c;
+    background-image: radial-gradient(#a57a48 1px, transparent 1.6px), radial-gradient(#e0bd8c 1px, transparent 1.6px), radial-gradient(#b98d58 1.5px, transparent 2px);
+    background-size: 7px 7px, 9px 9px, 13px 13px; background-position: 0 0, 3px 4px, 6px 2px; }
+  #board.bt-chalk, .tile.bt-chalk { background-color: #2f3b35;
+    background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.5px), linear-gradient(160deg, rgba(255,255,255,.04), rgba(0,0,0,.08));
+    background-size: 6px 6px, 100% 100%; }
+  #board.bt-kraft, .tile.bt-kraft { background-color: #d8bf98;
+    background-image: repeating-linear-gradient(35deg, rgba(90,60,20,.035) 0 2px, transparent 2px 7px), repeating-linear-gradient(-55deg, rgba(255,255,255,.05) 0 1px, transparent 1px 9px);
+    background-size: auto, auto; }
+  #board.bt-dots, .tile.bt-dots { background-color: #fff; background-image: radial-gradient(#c9d3df 1.3px, transparent 1.7px); background-size: 20px 20px; }
+  .tile.bt-dots { background-size: 10px 10px; }
+  #board.bt-plain, .tile.bt-plain { background-color: #fafafa; background-image: none; }
+  /* Cars: tarmac with a dashed yellow center line */
+  #board.bt-asphalt, .tile.bt-asphalt { background-color: #3b3e44;
+    background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px),
+      repeating-linear-gradient(to bottom, transparent 0 46px, #3b3e44 46px 92px),
+      linear-gradient(90deg, transparent calc(50% - 3px), #f2c94c calc(50% - 3px), #f2c94c calc(50% + 3px), transparent calc(50% + 3px));
+    background-size: 5px 5px, 100% 100%, 100% 100%; }
+  .tile.bt-asphalt { background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1.4px),
+      repeating-linear-gradient(to bottom, transparent 0 8px, #3b3e44 8px 16px),
+      linear-gradient(90deg, transparent calc(50% - 1.5px), #f2c94c calc(50% - 1.5px), #f2c94c calc(50% + 1.5px), transparent calc(50% + 1.5px)); }
+  #board.bt-custom { background-color: var(--bbg, #fafafa); background-image: none; }
+  /* Your own photo */
+  #board.bt-photo { background-color: #ddd; background-image: var(--bphoto); background-size: cover; background-position: center; background-attachment: fixed; }
+  #cal.ct-photo { background-size: cover; background-position: center; background-attachment: fixed; }
+  .upl { padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); font-size: 12px; }
+  .upl:hover { border-color: #999; }
+  .upl.rm { color: var(--mut); border-color: transparent; }
+  .upl.rm:hover { color: #c0392b; }
+  #board.bt-chalk .empty-board, #board.bt-asphalt .empty-board { color: #d8dcd9; }
+
+  /* Seasons: decorations on the wall come from --wallimg */
+  #cal { background-image: var(--wallimg, none); background-size: 150px 150px; }
+  .season { text-align: center; font-size: 26px; font-weight: 700; color: var(--accent); margin: -6px 0 0; }
+
+  /* Plain calendar: clean print, no rings, no handwriting */
+  #cal.ct-plain .calpage, #cal.ct-plain .chip, #cal.ct-plain .mini { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  #cal.ct-plain .calpage { padding-top: 26px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  #cal.ct-plain .calpage::before, #cal.ct-plain .calpage::after { display: none; }
+  #cal.ct-plain .calhead h2 { font-size: 26px; font-weight: 600; }
+  #cal.ct-plain .calhead button { font-size: 22px; }
+  #cal.ct-plain .calsum { font-size: 14px; margin-bottom: 16px; }
+  #cal.ct-plain .dow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; padding: 8px 0; }
+  #cal.ct-plain .cell .num { font-size: 13px; font-weight: 600; min-width: 26px; line-height: 26px; }
+  #cal.ct-plain .cell.today .num { background: var(--accent); color: #fff; border: 0; border-radius: 50%; transform: none; padding: 0; }
+  #cal.ct-plain .chip { font-size: 12px; transform: none; box-shadow: none; border-radius: 4px; }
+  #cal.ct-plain .more, #cal.ct-plain .opencount, #cal.ct-plain .cal-empty { font-size: 12px; }
+  #cal.ct-plain .detail h3 { font-size: 20px; }
+  #cal.ct-plain .detail h4 { font-size: 15px; }
+  #cal.ct-plain .mini { font-size: 13px !important; transform: none; border-radius: 6px; }
+  #cal.ct-plain .mini b { font-size: 14px !important; font-weight: 600; }
+
+  /* Cars calendar: carbon-fiber wall, checkered flag across the top, bold italic racing type */
+  #cal.ct-cars { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 4px, transparent 4px 8px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.3) 0 4px, transparent 4px 8px); background-size: auto; }
+  #cal.ct-cars .calpage { padding-top: 40px; border-radius: 6px; }
+  #cal.ct-cars .calpage::before { top: 0; left: 0; right: 0; height: 16px; border-radius: 6px 6px 0 0;
+    background: conic-gradient(#151515 25%, #fff 0 50%, #151515 0 75%, #fff 0) 0 0 / 16px 16px; }
+  #cal.ct-cars .calpage::after { display: none; }
+  #cal.ct-cars .calhead h2, #cal.ct-cars .calsum, #cal.ct-cars .dow, #cal.ct-cars .cell .num, #cal.ct-cars .detail h3, #cal.ct-cars .detail h4 {
+    font-family: "Segoe UI", Arial, sans-serif; font-style: italic; }
+  #cal.ct-cars .calhead h2 { font-size: 36px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; }
+  #cal.ct-cars .calsum { font-size: 14px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 16px; }
+  #cal.ct-cars .dow { background: #151515; color: #fff; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; padding: 7px 0; }
+  #cal.ct-cars .grid > .dow:nth-child(1) { color: var(--accent); }
+  #cal.ct-cars .cell .num { font-size: 17px; font-weight: 900; }
+  #cal.ct-cars .cell.today .num { background: var(--accent); color: #fff; border: 0; border-radius: 3px; transform: skewX(-10deg); padding: 0 5px; }
+  #cal.ct-cars .detail h3 { font-size: 24px; text-transform: uppercase; font-weight: 900; }
+  #cal.ct-cars .detail h4 { font-size: 16px; text-transform: uppercase; }
+
+  /* Crayons: kid-style crayon drawings on the wall (--doodle is set from the script) */
+  #board.bt-crayon, .tile.bt-crayon { background-color: #fffdf6; background-image: var(--doodle); background-size: 420px 420px; }
+  .tile.bt-crayon { background-size: 120px 120px; }
+  #cal.ct-crayon { background-size: 420px 420px; }
+  /* Planes and Travel */
+  #board.bt-planes, .tile.bt-planes { background-color: #bfdcf3; background-image: var(--planes); background-size: 320px 320px; }
+  #board.bt-travel, .tile.bt-travel { background-color: #ece0c4; background-image: var(--travel); background-size: 380px 380px; }
+  .tile.bt-planes, .tile.bt-travel { background-size: 110px 110px; }
+  #cal.ct-planes { background-size: 320px 320px; }
+  #cal.ct-travel { background-size: 380px 380px; }
+
+  /* Drawing: Pen / Sharpie / Pencil layer over the Board and the Calendar */
+  main { position: relative; }
+  .inklayer { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 10000; }
+  /* An open note: straightens up, lifts a little, and you can type or draw on it */
+  .note.editing { --tilt: 0deg !important; z-index: 9000 !important; min-height: 300px; cursor: default;
+    box-shadow: 0 2px 3px rgba(0,0,0,.1), 0 22px 30px -14px rgba(0,0,0,.38); }
+  .note .ntext { font-size: 22px; white-space: pre-wrap; word-wrap: break-word; margin-top: 8px; line-height: 25px; }
+  .note textarea.ntext { display: block; width: 100%; min-height: 100px; border: 0; outline: none; resize: none; padding: 0;
+    font: inherit; font-size: 22px; line-height: 25px; color: inherit; overflow: hidden;
+    background: repeating-linear-gradient(transparent 0 24px, rgba(0,0,0,.09) 24px 25px); }
+  .nink { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 2; }
+  .nink.on { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  .nink.on.er { cursor: cell; }
+  .ntools { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px;
+    font: 12px/1.4 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .ntools button { padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.65); color: #333; }
+  .ntools button:hover { background: #fff; }
+  .ntools button.on { background: #1f1f1f; color: #fff; }
+  .ntools .fin { margin-left: auto; font-weight: 600; }
+
+  /* Sticky-note pad: hover the top edge of the Board and a half-oval tray slides down; drag a note out of it */
+  #trayWrap { position: absolute; left: 0; right: 0; height: 18px; z-index: 40; display: none;
+    clip-path: inset(0 0 -400px 0); }   /* nothing shows above the Board's top edge */
+  #noteTray { position: absolute; left: 50%; top: 0; width: 500px; height: 132px; transform: translate(-50%, calc(-100% + 9px));
+    background: #fff; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 50% 50% / 0 0 100% 100%;
+    box-shadow: 0 14px 30px -12px rgba(0,0,0,.28); display: flex; justify-content: center; align-items: flex-start;
+    gap: 11px; padding-top: 18px; transition: transform .3s cubic-bezier(.2,.9,.25,1.15); }
+  #trayWrap:hover #noteTray { transform: translate(-50%, 0); }
+  #trayWrap.away #noteTray { transform: translate(-50%, calc(-100% + 9px)) !important; }
+  #noteTray .pad { --n: #fff3a8; width: 46px; height: 46px; background: var(--n); border-radius: 2px; cursor: grab; flex: none;
+    box-shadow: 0 1px 1px rgba(0,0,0,.12), 2px 2px 0 -1px var(--n), 2px 2px 0 0 rgba(0,0,0,.1), 4px 4px 0 -1px var(--n), 4px 4px 0 0 rgba(0,0,0,.1);
+    transition: transform .15s ease; }
+  #noteTray .pad:hover { transform: translateY(-3px) rotate(-4deg); }
+  #noteTray .hint { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 12px; color: var(--mut); pointer-events: none; }
+  .ghostnote { position: fixed !important; pointer-events: none; z-index: 99999 !important; }
+
+  /* keep the drawing layer inside its page, so the tool dock above it stays clickable */
+  #board, #cal { isolation: isolate; }
+  .calpage > .inklayer { width: 100%; height: 100%; }
+  body.inking .inklayer { pointer-events: auto; cursor: crosshair; touch-action: none; }
+  body.erasing .inklayer { cursor: cell; }
+  /* Writing tools: hover the bottom edge and a half-oval tray slides up (same feel as the sticky-note pad) */
+  #inkWrap { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 40; display: none;
+    clip-path: inset(-400px 0 0 0); }
+  #inkDock { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, calc(100% - 10px)); display: flex;
+    align-items: flex-end; justify-content: center; gap: 3px; height: 84px; padding: 0 78px 14px;
+    background: #fff; border: 1px solid var(--line); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    box-shadow: 0 -12px 28px -12px rgba(0,0,0,.25); font-size: 13px; white-space: nowrap;
+    transition: transform .3s cubic-bezier(.2,.9,.25,1.15); }
+  #inkWrap:hover #inkDock { transform: translate(-50%, 0); }
+  /* the peeking edge shows the color you're writing with while a tool is on */
+  #inkDock::before { content: ""; position: absolute; top: 3px; left: 50%; width: 44px; height: 4px; margin-left: -22px;
+    border-radius: 2px; background: var(--inkc, #d6d6d6); }
+  #inkDock .tool { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; color: #555; }
+  #inkDock .tool:hover { background: #f2f2f2; }
+  #inkDock .tool.on { background: #1f1f1f; color: #fff; }
+  #inkDock .sep { width: 1px; height: 22px; background: var(--line); margin: 0 5px; }
+  #inkDock .sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #fff; outline: 1px solid #ccc; margin: 0 1px; }
+  #inkDock .sw.on { outline: 2px solid #1f1f1f; }
+  #inkDock input[type=color] { width: 26px; height: 22px; padding: 0; border: 1px solid #ddd; border-radius: 4px; background: none; cursor: pointer; }
+  #inkDock .clear { padding: 6px 8px; color: var(--mut); }
+  #inkDock .clear:hover { color: #c0392b; }
+
+  /* Theme picker */
+  #themePanel { position: fixed; display: none; width: 320px; padding: 14px; background: #fff; border: 1px solid var(--line);
+    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.14); z-index: 30; }
+  #themePanel.open { display: block; }
+  #themePanel p { margin: 0 0 10px; font-size: 12px; color: var(--mut); }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .tile { height: 58px; border-radius: 7px; border: 2px solid transparent; outline: 1px solid #ddd; position: relative; overflow: hidden;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 3px; font-size: 11px; }
+  .tile span { background: rgba(255,255,255,.85); padding: 0 5px; border-radius: 3px; color: #333; }
+  .tile.on { border-color: #1f1f1f; }
+  .tile .pg { position: absolute; left: 10px; right: 10px; top: 8px; bottom: 18px; border-radius: 2px; }
+  .tile .pg i { position: absolute; right: 5px; top: 5px; width: 9px; height: 9px; border-radius: 50%; }
+  .custom { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; font-size: 12px; color: var(--mut); align-items: center; }
+  .custom label { display: flex; align-items: center; gap: 6px; }
+  .custom input[type=color] { width: 28px; height: 22px; padding: 0; border: 1px solid #ddd; border-radius: 4px; background: none; cursor: pointer; }
+  .chip { --n: #fff3a8; margin-top: 4px; padding: 2px 6px; background: var(--n); color: #3a2f24; font-size: 17px; line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: rotate(var(--r, 0deg));
+    box-shadow: 0 1px 2px rgba(0,0,0,.14); }
+  .more, .opencount { margin-top: 3px; font-size: 16px; color: #a08a70; }
+  .detail { margin-top: 26px; }
+  .detail h3 { margin: 0 0 12px; font-size: 32px; font-weight: 700; color: #3d2f22; }
+  .detail h4 { margin: 22px 0 10px; font-size: 24px; font-weight: 700; color: #8a7560; }
+  .minis { display: flex; flex-wrap: wrap; gap: 18px; }
+  .mini { --n: #fff3a8; width: 190px; padding: 10px 12px 12px; background: var(--n); border-radius: 1px 1px 3px 8px / 1px 1px 3px 4px;
+    transform: rotate(var(--r, 0deg));
+    box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 10px 12px -8px rgba(0,0,0,.28); }
+  .mini b { display: block; margin-bottom: 4px; }
+  .mini div { color: rgba(0,0,0,.6); }
+  .mini.open { opacity: .55; }
+  .cal-empty { font-size: 22px; color: #a08a70; margin: 6px 0 0; }
+
+  /* Color picker */
+  #palette { position: fixed; display: none; gap: 6px; padding: 8px; background: #fff; border: 1px solid var(--line);
+    border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); z-index: 20; }
+  #palette.open { display: flex; }
+  #palette button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; outline: 1px solid #ddd; }
+  #palette button:hover { transform: scale(1.15); }
+
+  /* Dialog */
+  /* Friends — shared boards that sync online */
+  #friends { flex: 1; overflow: auto; display: none; background-color: #fff;
+    background-image:
+      linear-gradient(#cfdff0 1px, transparent 1px), linear-gradient(90deg, #cfdff0 1px, transparent 1px),
+      linear-gradient(#ebf2f9 1px, transparent 1px), linear-gradient(90deg, #ebf2f9 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; background-attachment: local; }
+  .fr-wrap { display: flex; gap: 32px; padding: 28px; align-items: flex-start; min-height: 100%; }
+  .fr-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.05); }
+  .fr-side { width: 280px; flex: none; position: sticky; top: 0; }
+  .fr-side h3, .fr-card h3 { font-size: 12px; color: var(--mut); font-weight: 400; margin: 18px 0 8px; }
+  .fr-side h3:first-child { margin-top: 0; }
+  .fr-row { display: flex; align-items: center; gap: 10px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; cursor: pointer; }
+  .fr-row:hover { background: #f4f4f4; }
+  .fr-row.cur { background: #ececec; font-weight: 600; }
+  .fr-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fr-row .x { display: none; color: var(--mut); font-size: 12px; }
+  .fr-row:hover .x { display: inline; }
+  .fr-row .x:hover { color: #c0392b; }
+  .fr-row .sm { font-size: 12px; color: var(--mut); font-weight: 400; }
+  .fr-row .lnk { font-size: 12px; color: var(--text); text-decoration: underline; }
+  .av { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font-weight: 700; font-size: 13px; color: #fff; text-transform: uppercase; }
+  .fr-form { display: flex; gap: 6px; }
+  .fr-form.col { flex-direction: column; gap: 8px; }
+  .fr-card input, .fr-main input.fr-new { min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+  .fr-form input { flex: 1; }
+  .btn { padding: 8px 14px; border-radius: 8px; background: var(--text); color: #fff; white-space: nowrap; }
+  .btn.ghost { background: #f0f0f0; color: var(--text); }
+  .btn:hover { opacity: .88; }
+  .fr-msg { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #fff4e5; color: #8a5300; font-size: 13px; }
+  .fr-muted { color: var(--mut); font-size: 13px; margin: 0; }
+  .fr-setup { max-width: 620px; margin: 40px auto; }
+  .fr-setup h2, .fr-main h2 { font-family: "Caveat", "Patrick Hand", "Segoe Print", cursive; font-size: 40px; line-height: 1; margin: 0 0 6px; }
+  .fr-setup ol { padding-left: 20px; line-height: 1.7; }
+  .fr-setup code { background: #f3f3f3; padding: 1px 5px; border-radius: 4px; }
+  .fr-main { flex: 1; min-width: 0; }
+  .fr-main .fr-sub { color: var(--mut); margin: 0 0 20px; }
+  .fr-notes { display: flex; flex-wrap: wrap; gap: 26px 22px; align-items: flex-start; margin-bottom: 40px; }
+  .note.fnote { position: relative; cursor: default; padding-top: 18px; }
+  .fnote .fr-del { position: absolute; top: 4px; right: 8px; font-size: 14px; color: rgba(0,0,0,.35); font-family: Arial, sans-serif; }
+  .fnote .fr-del:hover { color: #c0392b; }
+  .fr-ck { display: flex; gap: 8px; align-items: flex-start; margin-top: 5px; cursor: pointer; }
+  .fr-box { width: 17px; height: 17px; flex: none; margin-top: 4px; border: 1.6px solid #3a3a3a; border-radius: 3px; position: relative; }
+  .fr-box svg { position: absolute; left: -3px; top: -7px; }
+  .fr-ck.on .fr-t { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgba(30,30,30,.7); }
+  .fr-ck .fr-ix { margin-left: auto; visibility: hidden; font-size: 12px; color: rgba(0,0,0,.4); font-family: Arial, sans-serif; }
+  .fr-ck:hover .fr-ix { visibility: visible; }
+  .fnote input.fr-add { width: 100%; margin-top: 8px; border: 0; border-bottom: 1px dashed rgba(0,0,0,.25); background: transparent;
+    font: inherit; font-size: 19px; padding: 2px 0; outline: none; }
+  .fr-by { margin-top: 10px; font-size: 15px; color: rgba(0,0,0,.5); }
+  .fr-newnote { width: 230px; border: 2px dashed #c9c9c9; border-radius: 6px; padding: 14px; background: rgba(255,255,255,.75); }
+  .fr-newnote input.fr-new { width: 100%; }
+  .fr-newnote .sw { display: flex; gap: 6px; margin-top: 10px; }
+  .fr-newnote .sw button { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+  .fr-newnote .sw button.on { outline: 2px solid #333; outline-offset: 1px; }
+  .fr-cal { background: #fffdf8; border: 1px solid #e6d9c3; border-radius: 12px; padding: 16px 18px 20px; max-width: 900px;
+    font-family: "Caveat", "Patrick Hand", "Segoe Print", cursive; color: #3d2f22; box-shadow: 0 6px 18px -10px rgba(60,40,20,.35); }
+  .fr-cal .hd { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+  .fr-cal .hd button { font-size: 28px; color: #a08a70; font-family: inherit; }
+  .fr-grid { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid #e6d9c3; border-left: 1px solid #e6d9c3; }
+  .fr-grid .dow { text-align: center; font-size: 18px; color: #a08a70; padding: 4px; border-right: 1px solid #e6d9c3; border-bottom: 1px solid #e6d9c3; }
+  .fr-day { min-height: 92px; padding: 4px 6px; border-right: 1px solid #e6d9c3; border-bottom: 1px solid #e6d9c3; cursor: pointer; font-size: 18px; }
+  .fr-day:hover { background: #fbf3e4; }
+  .fr-day.out { background: #f7f1e6; color: #c7b8a2; }
+  .fr-day.today .n { color: #fff; background: #c0392b; border-radius: 50%; padding: 0 6px; }
+  .fr-chip { display: flex; align-items: center; gap: 4px; margin-top: 3px; padding: 0 6px; border-radius: 4px; font-size: 17px; line-height: 1.25; cursor: default; }
+  .fr-chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fr-chip button { font-size: 11px; color: rgba(0,0,0,.4); font-family: Arial, sans-serif; visibility: hidden; }
+  .fr-chip:hover button { visibility: visible; }
+
+  dialog { border: 1px solid var(--line); border-radius: 10px; padding: 20px; width: 320px; color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.15); }
+  dialog p { margin: 0 0 12px; font-weight: 600; }
+  dialog select { width: 100%; padding: 7px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
+  dialog .btns { display: flex; gap: 14px; justify-content: flex-end; align-items: center; margin-top: 16px; color: var(--mut); }
+  dialog .btns button:hover { color: var(--text); }
+  dialog .primary { background: var(--text); color: #fff !important; padding: 6px 14px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside>
+    <div class="side-in">
+      <p class="label">Trees</p>
+      <div id="trees"></div>
+      <button class="add-tree" id="newTreeBtn">+ New tree</button>
+
+      <p class="label">Progress</p>
+      <div class="nums"><b id="stWeek">0</b> this week · <b id="stStreak">0</b> day streak · <b id="stTotal">0</b> total</div>
+      <ul class="log" id="log"></ul>
+
+      <div class="foot"><button id="exportBtn">Export</button><button id="importBtn">Import</button></div>
+      <input type="file" id="importFile" accept="application/json" hidden>
+    </div>
+  </aside>
+
+  <button id="sideHandle" title="Hide / show sidebar" aria-label="Hide or show sidebar">
+    <svg width="10" height="10" viewBox="0 0 10 10"><path d="M6.5 1.5 3 5l3.5 3.5" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+
+  <main>
+    <div class="top">
+      <button class="toggle" id="sideBtn" title="Show / hide trees">☰</button>
+      <svg class="logo" id="logo" viewBox="0 0 48 48" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Life Tracker">
+        <path d="M14 30C8.5 30.5 5.5 24.5 9.8 21.2 6.8 16.4 10.9 11 16.2 12.3 17.2 6.9 24.3 5.1 27.4 9.2 31.3 6.2 38.4 9.1 37.3 14.4 42.4 15.6 43.1 22.3 38.9 25 41.2 29.4 36.1 33.3 31.8 31.2 28.6 34.1 21.4 34.3 19.2 31.1 17.1 32.2 15.1 31.4 14 30Z"/>
+        <path d="M22.2 31.5C22.8 36.2 22.1 40.3 20.8 43.8M26 31.4C25.6 36 26.3 40.4 27.9 43.9"/>
+        <path d="M24 32.6C23.7 29 22.2 26.4 19.6 24.6M24.2 29.6C25.8 27.2 27.9 26.1 30.6 24.9"/>
+        <path d="M15.5 44.4C20.4 43.5 27.6 44.9 33.2 43.9"/>
+      </svg>
+      <nav class="crumbs" id="crumbs"></nav>
+      <span class="overall" id="overall"></span>
+      <button class="txt" id="themeBtn">Theme</button>
+      <button class="txt" id="newNoteBtn">+ New note</button>
+      <button class="txt" id="tidyBtn">Tidy</button>
+      <button class="txt" id="fitBtn">Fit</button>
+    </div>
+    <div id="view">
+      <div id="world"><svg id="edges"></svg><div id="nodes"></div></div>
+      <div class="scale" id="scale"></div>
+      <div class="zoom"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button></div>
+    </div>
+    <div id="board"><div id="boardInner"></div></div>
+    <div id="cal"></div>
+    <div id="friends"></div>
+    <div id="trayWrap"><div id="noteTray"></div></div>
+    <div id="inkWrap"><div id="inkDock"></div></div>
+  </main>
+</div>
+
+<div id="palette"></div>
+<div id="themePanel"></div>
+
+<dialog id="linkDlg">
+  <p>Link a tree to this goal</p>
+  <select id="linkSel"></select>
+  <div class="btns">
+    <button id="unlinkBtn">Unlink</button>
+    <button id="linkCancel">Cancel</button>
+    <button class="primary" id="linkOk">Link</button>
+  </div>
+</dialog>
+
+<script>
+const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
+const HUB = 'hub';                                   // id of the calendar tree (My Life)
+const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
+const GRID = 20, W = 220, COL = 260, ROW = 150;
+const DEFAULT_COLOR = '#4a4a4a';
+const COLORS = [DEFAULT_COLOR, '#d9534f', '#e8913a', '#c9a200', '#3f9a5b', '#2a9d8f', '#3a7bd5', '#8e5bd0', '#d0569b'];
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+const snap = v => Math.round(v / GRID) * GRID;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mk = (title, x = 0, y = 0) => ({ id: uid(), title, done: false, children: [], link: null, collapsed: false, x, y });
+
+// ---------- Dates ----------
+const pad = n => String(n).padStart(2, '0');
+const dateKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const keyDate = k => { const [y, m = 1, d = 1] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const dayTitle = k => (k === dateKey() ? 'Today · ' : '') + keyDate(k).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const monthTitle = k => keyDate(k).toLocaleDateString(undefined, { month: 'long' });
+
+// ---------- State ----------
+// goals: { '2026': [...yearly goals], '2026-12': [...monthly], '2026-12-03': [...daily] }
+let S = load() || seed();
+if (!S.layout2) {            // cards got wider: re-space saved trees once so nothing overlaps
+  Object.values(S.trees).forEach(t => { relayout(t.root); t.view = null; });
+  S.hubView = null; S.layout2 = true;
+}
+
+function seed() {
+  const goals = mk('Goals');
+  const add = (p, t, kids = []) => { const n = mk(t); p.children.push(n); kids.forEach(k => add(n, k)); };
+  add(goals, 'Health', ['Move 30 min a day', 'In bed by 11pm']);
+  add(goals, 'Career', ['Update resume']);
+  add(goals, 'Learning');
+  add(goals, 'Relationships');
+  layout(goals);
+  const gid = uid(), T = dateKey();
+  return {
+    v: 2, hubTitle: 'My Life', scale: 'day', open: {}, hubView: null, current: HUB, trail: [HUB], log: [],
+    trees: { [gid]: { id: gid, root: goals, view: null } },
+    goals: { [T.slice(0, 4)]: [mk('Read 12 books')], [T.slice(0, 7)]: [mk('Work out 12 times')], [T]: [mk('Drink 8 glasses of water'), mk('Read 10 pages')] },
+  };
+}
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (!d || !d.trees) return null;
+    if (d.v !== 2) {                 // older save: its main tree becomes "Goals", calendar starts fresh
+      const old = d.trees[d.mainId];
+      if (old && old.root.title === 'My Life') old.root.title = 'Goals';
+      return { v: 2, hubTitle: 'My Life', scale: 'day', open: {}, hubView: null, current: HUB, trail: [HUB],
+        log: d.log || [], trees: d.trees, goals: {} };
+    }
+    return d;
+  } catch { return null; }
+}
+function persist() {   // returns false if the browser's storage is full
+  try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; }
+}
+function commit() { syncDone(); persist(); render(); }
+const BOARD = 'board', CAL = 'calendar';             // sticky-note board and the monthly summary
+const FRIENDS = 'friends';                           // shared boards with friends (syncs online)
+const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS;
+const isInk = () => isBoard() || isCal();            // pages with themes and the drawing dock
+const isPage = () => isInk() || isFr();
+const isHub = () => S.current === HUB;
+const treeName = id => id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends'
+  : (S.trees[id] ? S.trees[id].root.title : '(deleted)');
+
+// ---------- View model ----------
+// Every card on screen is a "view node". Goals/steps wrap a saved node (src); years, months and days are built from dates.
+function kids(v) { return v.collapsed ? [] : (v.shown || v.children); }
+function walkVis(v, fn) { fn(v); kids(v).forEach(c => walkVis(c, fn)); }
+function walkAll(v, fn) { fn(v); v.children.forEach(c => walkAll(c, fn)); }
+function walk(n, fn) { fn(n); n.children.forEach(c => walk(c, fn)); }
+
+function V(n, parentArr) {
+  return { id: n.id, src: n, parentArr, title: n.title, done: n.done, link: n.link, color: n.color,
+    collapsed: n.collapsed, x: n.x, y: n.y, children: n.children.map(c => V(c, n.children)) };
+}
+function buildHub() {
+  const T = dateKey(), TY = T.slice(0, 4), TM = T.slice(0, 7), sc = S.scale;
+  const keys = new Set([T, TM, TY]);
+  Object.keys(S.goals).forEach(k => { if (S.goals[k].length) { keys.add(k); keys.add(k.slice(0, 4)); if (k.length > 4) keys.add(k.slice(0, 7)); } });
+  const sorted = [...keys].sort();
+  const P = (kind, key, title) => ({ id: kind[0] + key, kind, key, title, virtual: true, children: [],
+    ...(S.goals[key] ? {} : {}) });
+  const goalsOf = key => (S.goals[key] || []).map(n => V(n, S.goals[key] || (S.goals[key] = [])));
+
+  const root = { id: HUB, kind: 'root', title: S.hubTitle, virtual: true, children: [] };
+  const byKey = {};
+  sorted.filter(k => k.length === 4).forEach(y => { const v = P('year', y, y); v.children = goalsOf(y); byKey[y] = v; root.children.push(v); });
+  sorted.filter(k => k.length === 7).forEach(m => { const v = P('month', m, monthTitle(m)); v.children = goalsOf(m); byKey[m] = v; byKey[m.slice(0, 4)].children.push(v); });
+  sorted.filter(k => k.length === 10).forEach(d => { const v = P('day', d, dayTitle(d)); v.children = goalsOf(d); if (d === T) v.today = true; byKey[d] = v; byKey[d.slice(0, 7)].children.push(v); });
+
+  // What each zoom level shows: the path down to "now", with everything under the focused period
+  const Y = byKey[TY], M = byKey[TM], D = byKey[T];
+  if (sc === 'month') { root.shown = [Y]; Y.shown = [M]; }
+  if (sc === 'day') { root.shown = [Y]; Y.shown = [M]; M.shown = [D]; }
+  const defaultOpen = v => sc === 'day' ? true : sc === 'month' ? v.kind !== 'day' : v.kind === 'year' && v.key === TY;
+  walkAll(root, v => {
+    if (!v.virtual || v.kind === 'root') return;
+    const k = sc + ':' + v.id;
+    v.collapsed = !(k in S.open ? S.open[k] : defaultOpen(v));
+    if (!v.shown) v.shown = [...v.children, { id: 'add-' + v.id, kind: 'add', period: v, children: [], virtual: true }];
+  });
+  return root;
+}
+function build(id = S.current) {
+  if (id === HUB) return buildHub();
+  const t = S.trees[id]; return V(t.root, null);
+}
+
+// ---------- Progress ----------
+const linkOk = (n, seen) => n.link && S.trees[n.link] && !seen.has(n.link);
+function stats(v, seen) {
+  if (v.kind === 'add') return { d: 0, t: 0 };
+  let d = 0, t = 0;
+  for (const c of v.children) { const s = stats(c, seen); d += s.d; t += s.t; }
+  if (linkOk(v, seen)) { const s2 = new Set(seen); s2.add(v.link); const s = stats(V(S.trees[v.link].root, null), s2); d += s.d; t += s.t; }
+  if (t === 0 && !v.virtual) return { d: v.done ? 1 : 0, t: 1 };
+  return { d, t };
+}
+const pct = s => s.t ? Math.round(100 * s.d / s.t) : 0;
+const treeStats = id => stats(build(id), new Set([id]));
+function setAll(v, val, seen) {
+  if (v.src) v.src.done = val;
+  v.children.forEach(c => setAll(c, val, seen));
+  if (linkOk(v, seen)) { const s2 = new Set(seen); s2.add(v.link); setAll(V(S.trees[v.link].root, null), val, s2); }
+}
+
+// ---------- Layout (top-down; main card on top, children snap in below) ----------
+function layout(root) {
+  let cursor = 0;
+  (function lay(n, depth) {
+    n.y = depth * ROW;
+    const k = kids(n);
+    if (!k.length) { n.x = cursor; cursor += COL; return; }
+    k.forEach(c => lay(c, depth + 1));
+    n.x = snap((k[0].x + k[k.length - 1].x) / 2);
+  })(root, 0);
+}
+function relayout(root) {   // re-space a tree but keep its main card where it is
+  const ox = root.x, oy = root.y;
+  layout(root);
+  const dx = ox - root.x, dy = oy - root.y;
+  walk(root, m => { m.x += dx; m.y += dy; });
+}
+
+// ---------- Rendering ----------
+const view = $('view'), world = $('world'), nodesEl = $('nodes'), edges = $('edges');
+let VROOT, VMAP = {}, SEEN;
+
+function card(v) {
+  const s = stats(v, SEEN), complete = s.t > 0 && s.d === s.t;
+  const pos = `left:${v.x}px;top:${v.y}px;`;
+  if (v.kind === 'add') return `<div class="node add" data-id="${v.id}" style="${pos}">+ Add goal</div>`;
+  const prog = `<div class="prog"><div class="bar"><i style="width:${pct(s)}%"></i></div>${s.d} of ${s.t}</div>`;
+
+  if (v.virtual) {   // My Life, years, months, days
+    const isRoot = v.kind === 'root';
+    const chev = isRoot ? '' : `<span class="chev">${v.collapsed ? '▸' : '▾'}</span>`;
+    const label = isRoot ? '' : `<div class="kind">${v.kind}${v.collapsed && v.children.length ? ` · ${v.children.length} inside` : ''}</div>`;
+    return `<div class="node period ${v.kind}${isRoot ? ' root' : ''}${v.today ? ' today' : ''}" data-id="${v.id}" style="${pos}">
+      ${label}<div class="row"><div class="title">${chev}${esc(v.title)}</div></div>${s.t ? prog : ''}</div>`;
+  }
+  const isRoot = !v.parentArr;
+  const hasProg = v.children.length || linkOk(v, SEEN);
+  return `<div class="node task${complete ? ' done' : ''}${isRoot ? ' root' : ''}${JUSTR === v.id ? ' just' : ''}" data-id="${v.id}" style="${pos}${v.color ? '--c:' + v.color : ''}">
+    <div class="row"><span class="check">${MARK}</span><div class="title"><span class="sx">${esc(v.title)}</span></div></div>
+    ${hasProg ? prog : ''}
+    ${v.link && S.trees[v.link] ? `<button class="link" data-act="open">Open ${esc(treeName(v.link))} →</button>` : ''}
+    <div class="acts">
+      <button data-act="step">+ Step</button>
+      <button data-act="rename">Rename</button>
+      <button data-act="color">Color</button>
+      <button data-act="link">Link</button>
+      ${v.children.length ? `<button data-act="collapse">${v.collapsed ? 'Show' : 'Hide'}</button>` : ''}
+      ${isRoot ? '' : '<button class="del" data-act="del">Delete</button>'}
+    </div></div>`;
+}
+
+// ---------- Marker check marks ----------
+// A hand-drawn check stroke. Only the thing you just checked gets the drawing animation (JUST → JUSTR for one render).
+const MARK = '<svg class="mk" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.2c1.9 1.2 3.4 2.9 5 5.8 2.4-5.9 6.5-10.6 12-14.6"/></svg>';
+let JUST = null, JUSTR = null, AC = null;
+function markDone(id) {
+  JUST = id;
+  try {   // a short, quiet marker scribble
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const len = 0.16, buf = AC.createBuffer(1, AC.sampleRate * len, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / 90));
+    const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.07, AC.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + len);
+    src.connect(f).connect(g).connect(AC.destination); src.start();
+  } catch { /* no sound available: the drawing still plays */ }
+}
+
+function render() {
+  JUSTR = JUST; JUST = null;
+  applyTheme();
+  if (!isHub() && !isPage() && !S.trees[S.current]) { S.current = HUB; S.trail = [HUB]; }
+  $('view').style.display = isPage() ? 'none' : '';
+  $('board').style.display = isBoard() ? 'block' : 'none';
+  $('cal').style.display = isCal() ? 'block' : 'none';
+  $('friends').style.display = isFr() ? 'block' : 'none';
+  if (isFr()) { renderFriends(); return renderChrome(); }
+  if (isBoard()) { renderBoard(); return renderChrome(); }
+  if (isCal()) { renderCal(); return renderChrome(); }
+  VROOT = build(); VMAP = {}; SEEN = new Set([S.current]);
+  walkVis(VROOT, v => { VMAP[v.id] = v; });
+  if (isHub()) layout(VROOT);
+  let html = '';
+  walkVis(VROOT, v => { html += card(v); });
+  nodesEl.innerHTML = html;
+  drawEdges();
+  if (!getView()) fit(); else applyView();
+  renderChrome();
+}
+
+function drawEdges() {
+  let paths = '';
+  walkVis(VROOT, n => {
+    const pe = nodesEl.querySelector(`[data-id="${n.id}"]`); if (!pe) return;
+    const x1 = n.x + W / 2, y1 = n.y + pe.offsetHeight;
+    kids(n).forEach(c => {
+      const x2 = c.x + W / 2, y2 = c.y, k = Math.max(30, Math.abs(y2 - y1) / 2);
+      const s = stats(c, SEEN);
+      const cls = c.kind === 'add' ? 'ghost' : (s.t && s.d === s.t ? 'ok' : '');
+      const col = c.virtual ? '#1f1f1f' : (c.color || DEFAULT_COLOR);
+      paths += `<path class="${cls}" stroke="${col}" d="M${x1} ${y1} C${x1} ${y1 + k},${x2} ${y2 - k},${x2} ${y2}"/>`;
+    });
+  });
+  edges.innerHTML = paths;
+}
+
+function renderChrome() {
+  $('crumbs').innerHTML = S.trail.map((id, i) =>
+    `${i ? '<span>/</span>' : ''}<button data-i="${i}" class="${i === S.trail.length - 1 ? 'cur' : ''}">${esc(treeName(id))}</button>`).join('');
+  $('overall').textContent = `${pct(treeStats(HUB))}% overall`;
+  $('tidyBtn').style.display = isHub() || isPage() ? 'none' : '';
+  $('fitBtn').style.display = isPage() ? 'none' : '';
+  $('newNoteBtn').style.display = isBoard() ? '' : 'none';
+  $('trayWrap').style.display = isBoard() ? 'block' : 'none';
+  if (isBoard()) $('trayWrap').style.top = $('board').offsetTop + 'px';
+  $('themeBtn').style.display = isInk() ? '' : 'none';
+  if (!isInk()) $('themePanel').classList.remove('open');
+  renderDock();
+  $('scale').style.display = isHub() ? '' : 'none';
+  $('scale').innerHTML = [...SCALES].map(s => `<button data-s="${s}" class="${s === S.scale ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('');
+
+  const openNotes = boardNotes().filter(x => !x.done).length;
+  const side = id => id === BOARD ? `${openNotes} open` : id === CAL ? ''
+    : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : pct(treeStats(id)) + '%';
+  const ids = [BOARD, CAL, FRIENDS, HUB, ...Object.keys(S.trees)];
+  $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current ? ' cur' : ''}" data-id="${id}">
+      <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
+      ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
+
+  const now = Date.now(), DAY = 864e5;
+  $('stWeek').textContent = S.log.filter(e => now - e.at < 7 * DAY).length;
+  $('stTotal').textContent = S.log.length;
+  const days = new Set(S.log.map(e => new Date(e.at).toDateString()));
+  let streak = 0, d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+  $('stStreak').textContent = streak;
+  $('log').innerHTML = S.log.slice(-8).reverse().map(e =>
+    `<li>${esc(e.title)}<small>${new Date(e.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></li>`).join('');
+}
+
+// ---------- Board: daily goals as sticky notes ----------
+// A note is a daily goal; its checklist is the goal's steps.
+// Finished notes stay (faded) until midnight, then live only in the Calendar. Unfinished notes carry over.
+const shortDate = k => keyDate(k).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+const isDone = n => { const s = stats(V(n, null), new Set()); return s.d === s.t; };
+const STICKY = ['#fff3a8', '#ffd6a5', '#ffc8dd', '#e2cdfd', '#bde0fe', '#c8f2d0', '#ffffff'];
+const noteBg = n => n.sticky ? `--n:${n.sticky}` : n.color ? `--n:color-mix(in srgb, ${n.color} 28%, #fff)` : '';
+function syncDone() {                      // remember the day each daily goal was finished
+  const T = dateKey();
+  Object.keys(S.goals).forEach(k => {
+    if (k.length !== 10) return;
+    S.goals[k].forEach(n => {
+      if (!n.start) n.start = k;
+      const d = isDone(n);
+      if (d && !n.doneAt) n.doneAt = T;
+      if (!d && n.doneAt) delete n.doneAt;
+    });
+  });
+}
+function boardNotes() {
+  const T = dateKey(), out = [];
+  Object.keys(S.goals).filter(k => k.length === 10 && k <= T).sort().forEach(k => {
+    S.goals[k].forEach(n => {
+      const done = isDone(n);
+      if (!done || n.doneAt === T) out.push({ n, key: k, arr: S.goals[k], done });
+    });
+  });
+  return out;
+}
+let NOTES = {};
+function renderBoard() {
+  const T = dateKey(), list = boardNotes(), inner = $('boardInner');
+  NOTES = {};
+  // place new notes in the next free spot of a simple grid
+  const placed = list.filter(x => x.n.bx != null);
+  const cols = Math.max(1, Math.floor((board.clientWidth - 40) / 260));
+  let slot = 0;
+  list.filter(x => x.n.bx == null).forEach(x => {
+    for (;; slot++) {
+      const bx = 40 + (slot % cols) * 260, by = 40 + Math.floor(slot / cols) * 300;
+      if (!placed.some(p => Math.abs(p.n.bx - bx) < 240 && Math.abs(p.n.by - by) < 260)) {
+        x.n.bx = bx; x.n.by = by; placed.push(x); slot++; break;
+      }
+    }
+  });
+  let html = '', w = 0, h = 0;
+  list.forEach(({ n, key, arr, done }) => {
+    NOTES[n.id] = { n, arr };
+    n.children.forEach(c => { NOTES[c.id] = { n: c, arr: n.children, note: n }; });
+    w = Math.max(w, n.bx + 300); h = Math.max(h, n.by + 400);
+    const late = !done && n.due && n.due < T;
+    const end = done ? `Done ${shortDate(n.doneAt)}` : n.due ? `Target ${shortDate(n.due)}` : 'Set target';
+    const items = n.children.length
+      ? n.children.map(c => `<div class="item${isDone(c) ? ' on' : ''}${JUSTR === c.id ? ' just' : ''}" data-act="item" data-id="${c.id}">
+          <span class="box">${MARK}</span><span class="it"><span class="sx">${esc(c.title)}</span></span><button class="ix" data-act="idel" data-id="${c.id}">×</button></div>`).join('')
+      : `<div class="item${done ? ' on' : ''}${JUSTR === n.id ? ' just' : ''}" data-act="item" data-id="${n.id}"><span class="box">${MARK}</span><span class="it"><span class="sx">Done</span></span></div>`;
+    const ed = EDIT === n.id;
+    const writing = ed ? `<textarea class="ntext" data-id="${n.id}" placeholder="Write anything…">${esc(n.text || '')}</textarea>`
+      : n.text ? `<div class="ntext">${esc(n.text)}</div>` : '';
+    const tools = ed ? `<div class="ntools">${[['type', 'Type'], ['draw', 'Draw'], ['erase', 'Erase']].map(([m, l]) =>
+        `<button data-act="nmode" data-m="${m}" data-id="${n.id}" class="${EDMODE === m ? 'on' : ''}">${l}</button>`).join('')}
+        <button data-act="nclear" data-id="${n.id}">Clear drawing</button><button class="fin" data-act="ndone" data-id="${n.id}">Done</button></div>` : '';
+    html += `<div class="note${done ? ' done' : ''}${ed ? ' editing' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}">
+      <div class="dates"><span>Start ${shortDate(n.start || key)}</span>
+        <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></div>
+      <button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>
+      <div class="ntitle">${esc(n.title)}</div>
+      <div class="items">${items}</div>
+      ${done ? '<div class="clears">All done · moves to the Calendar tonight</div>'
+             : '<input class="additem" placeholder="+ Add item" data-id="' + n.id + '">'}
+      ${writing}${tools}
+      <svg class="nink${ed && EDMODE !== 'type' ? ' on' : ''}${EDMODE === 'erase' ? ' er' : ''}" data-id="${n.id}">${noteInk(n)}</svg>
+      <div class="swatches">${STICKY.map(c => `<button data-act="sticky" data-id="${n.id}" data-c="${c}" class="${(n.sticky || STICKY[0]) === c ? 'on' : ''}" style="background:${c}" title="Note color"></button>`).join('')}</div>
+    </div>`;
+  });
+  ((S.ink || {}).board || []).forEach(s => s.pts.forEach(([x, y]) => { w = Math.max(w, x + 200); h = Math.max(h, y + 200); }));
+  w = Math.max(w, board.clientWidth); h = Math.max(h, board.clientHeight);
+  inner.style.width = w + 'px'; inner.style.height = h + 'px';
+  inner.innerHTML = (html || '<div class="empty-board">No notes yet. Click “+ New note” to start your day.</div>')
+    + `<svg class="inklayer" data-key="board" width="${w}" height="${h}">${inkInner('board')}</svg>`;
+  persist();
+}
+const board = $('board');
+function toggleNode(n) {
+  const v = V(n, null), s = stats(v, new Set()), complete = s.d === s.t;
+  setAll(v, !complete, new Set());
+  if (!complete) { S.log.push({ id: n.id, title: n.title, at: Date.now() }); markDone(n.id); }
+  else S.log = S.log.filter(x => x.id !== n.id);
+  commit();
+}
+board.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const rec = NOTES[el.dataset.id]; if (!rec) return;
+  switch (el.dataset.act) {
+    case 'item': toggleNode(rec.n); break;
+    case 'idel': rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
+    case 'ndel':
+      if (!confirm(`Delete the note "${rec.n.title}"?`)) return;
+      rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
+    case 'due': pickDue(rec.n, el); break;
+    case 'sticky': rec.n.sticky = S.lastSticky = el.dataset.c; commit(); break;
+    case 'nmode': EDMODE = el.dataset.m; commit(); if (EDMODE === 'type') focusNoteText(rec.n.id); break;
+    case 'nclear': if (rec.n.ink && rec.n.ink.length && confirm('Erase the drawing on this note?')) { delete rec.n.ink; commit(); } break;
+    case 'ndone': EDIT = null; commit(); break;
+  }
+});
+
+// ---- Click a note to write or draw on it ----
+let EDIT = null, EDMODE = 'type';                 // the note that's open, and Type / Draw / Erase
+const noteInk = n => (n.ink || []).map(s => `<path d="${pathD(s.pts)}" ${strokeAttrs(s)}/>`).join('');
+function focusNoteText(id) {
+  const t = board.querySelector(`textarea.ntext[data-id="${id}"]`); if (!t) return;
+  growText(t); t.focus(); t.setSelectionRange(t.value.length, t.value.length);
+}
+function growText(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+function openNote(n) {
+  if (EDIT === n.id) return;
+  EDIT = n.id; EDMODE = 'type'; commit(); focusNoteText(n.id);
+}
+board.addEventListener('input', e => {
+  if (!e.target.matches('textarea.ntext')) return;
+  NOTES[e.target.dataset.id].n.text = e.target.value.slice(0, 2000);
+  growText(e.target); persist();                 // saved as you type
+});
+document.addEventListener('pointerup', e => {     // click anywhere off the open note to close it
+  if (!EDIT || e.ltNote || e.target.closest?.('.note, #inkWrap, #trayWrap, dialog')) return;
+  EDIT = null; if (isBoard()) commit();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) { EDIT = null; if (isBoard()) commit(); } });
+// drawing on an open note (strokes are saved in the note, in the note's own coordinates)
+let ndraw = null;
+function noteErase(d, [x, y]) {
+  const before = (d.n.ink || []).length;
+  d.n.ink = (d.n.ink || []).filter(s => !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 144));
+  if (d.n.ink.length !== before) d.svg.innerHTML = noteInk(d.n);
+}
+// a point in the note's own coordinates (accounts for the note's tilt, so ink lands exactly under the pen)
+function notePt(svg, e) {
+  const m = svg.getScreenCTM(); if (!m) return inkPt(svg, e);
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  return [+p.x.toFixed(1), +p.y.toFixed(1)];
+}
+// the sticky note under the pointer, looking through the board's drawing layer
+function noteUnder(e) {
+  const el = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains('note'));
+  return el && NOTES[el.dataset.id] ? el : null;
+}
+board.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  let svg = e.target.closest('.nink.on'), erase = EDMODE === 'erase';
+  if (!svg && e.target.closest('.inklayer')) {          // writing tools from the dock: ink over a sticky note sticks to that note
+    const p = inkPrefs(), noteEl = p.tool !== 'none' && noteUnder(e);
+    if (!noteEl) return;                                   // not over a note: draw on the board as before
+    e.stopPropagation();
+    svg = noteEl.querySelector('.nink'); erase = p.tool === 'eraser';
+  }
+  if (!svg) return;
+  e.preventDefault();
+  const n = NOTES[svg.dataset.id].n, pt = notePt(svg, e);
+  svg.setPointerCapture(e.pointerId);
+  if (erase) { ndraw = { svg, n, erase: true }; return noteErase(ndraw, pt); }
+  const p = inkPrefs(), stroke = { t: INK_TOOLS[p.tool] ? p.tool : 'pen', c: p.color, pts: [pt] };
+  const live = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  strokeAttrs(stroke).match(/[\w-]+="[^"]*"/g).forEach(a => { const [k, v] = a.split('='); live.setAttribute(k, v.slice(1, -1)); });
+  live.setAttribute('d', pathD(stroke.pts)); svg.appendChild(live);
+  ndraw = { svg, n, stroke, live };
+});
+board.addEventListener('pointermove', e => {
+  if (!ndraw) return;
+  const pt = notePt(ndraw.svg, e);
+  if (ndraw.erase) return noteErase(ndraw, pt);
+  const pts = ndraw.stroke.pts, last = pts[pts.length - 1];
+  if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 1.5) return;
+  pts.push(pt); ndraw.live.setAttribute('d', pathD(pts));
+});
+board.addEventListener('pointerup', e => {
+  if (!ndraw) return;
+  e.ltNote = true;
+  const d = ndraw; ndraw = null;
+  if (!d.erase) (d.n.ink = d.n.ink || []).push(d.stroke);
+  persist();
+});
+board.addEventListener('keydown', e => {
+  if (!e.target.classList.contains('additem') || e.key !== 'Enter') return;
+  const text = e.target.value.trim(); if (!text) return;
+  const id = e.target.dataset.id, n = NOTES[id].n;
+  n.children.push(mk(text)); n.done = false;
+  commit();
+  board.querySelector(`.additem[data-id="${id}"]`)?.focus();
+});
+board.addEventListener('dblclick', e => {
+  const t = e.target.closest('.ntitle'); if (!t) return;
+  const n = NOTES[t.closest('.note').dataset.id].n;
+  editInPlace(t, n.title, val => { n.title = val; });
+});
+function editInPlace(el, before, save) {
+  el.textContent = before; el.contentEditable = 'true'; el.focus();
+  const r = document.createRange(); r.selectNodeContents(el);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  el.onkeydown = ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    if (ev.key === 'Escape') { el.textContent = before; el.blur(); }
+  };
+  el.onblur = () => { el.contentEditable = 'false'; save(el.textContent.trim() || before); commit(); };
+}
+// Target date: a hidden date input opened at the note's corner
+const dueInput = Object.assign(document.createElement('input'), { type: 'date' });
+dueInput.style.cssText = 'position:fixed;opacity:0;pointer-events:none;width:1px;height:1px';
+document.body.appendChild(dueInput);
+let dueNote = null;
+function pickDue(n, el) {
+  dueNote = n;
+  const r = el.getBoundingClientRect();
+  dueInput.style.left = r.left + 'px'; dueInput.style.top = r.bottom + 'px';
+  dueInput.value = n.due || dateKey();
+  try { dueInput.showPicker(); }
+  catch { const v = prompt('Target date (YYYY-MM-DD):', dueInput.value); if (v) { n.due = v; commit(); } }
+}
+dueInput.addEventListener('change', () => { if (dueNote) { dueNote.due = dueInput.value || null; commit(); } });
+$('newNoteBtn').onclick = () => {
+  const T = dateKey(), c = mk('New note');
+  c.start = T; c.sticky = S.lastSticky || null;   // new notes use the last color you picked
+  (S.goals[T] = S.goals[T] || []).push(c);
+  commit();
+  const t = board.querySelector(`.note[data-id="${c.id}"] .ntitle`);
+  if (t) { t.scrollIntoView({ block: 'nearest' }); editInPlace(t, c.title, val => { c.title = val; }); }
+};
+// Sticky-note pad at the top of the Board: grab a note from the half-oval tray and place it
+const tray = $('noteTray');
+tray.innerHTML = STICKY.map(c => `<div class="pad" data-c="${c}" style="--n:${c}" title="Drag onto the board"></div>`).join('')
+  + '<div class="hint">Grab a note and place it</div>';
+let pdrag = null;
+tray.addEventListener('pointerdown', e => {
+  const pad = e.target.closest('.pad'); if (!pad || e.button !== 0) return;
+  e.preventDefault();
+  const g = document.createElement('div');
+  g.className = 'note dragging ghostnote';
+  g.style.cssText = `left:${e.clientX - 115}px;top:${e.clientY - 22}px;--n:${pad.dataset.c};--tilt:-2deg`;
+  g.innerHTML = '<div class="ntitle">New note</div>';
+  document.body.appendChild(g);
+  pdrag = { g, c: pad.dataset.c };
+  $('trayWrap').classList.add('away');
+  pad.setPointerCapture(e.pointerId);
+});
+tray.addEventListener('pointermove', e => {
+  if (!pdrag) return;
+  pdrag.g.style.left = e.clientX - 115 + 'px'; pdrag.g.style.top = e.clientY - 22 + 'px';
+});
+tray.addEventListener('pointerup', e => {
+  if (!pdrag) return;
+  const { g, c } = pdrag; pdrag = null;
+  g.remove();
+  setTimeout(() => $('trayWrap').classList.remove('away'), 350);
+  const r = board.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top + 20 || e.clientY > r.bottom) return;   // dropped off the board
+  const T = dateKey(), n = mk('New note');
+  n.start = T; n.sticky = S.lastSticky = c;
+  n.bx = Math.max(0, snap(e.clientX - r.left + board.scrollLeft - 115));
+  n.by = Math.max(0, snap(e.clientY - r.top + board.scrollTop - 22));
+  n.bz = S.zTop = (S.zTop || 1) + 1;
+  (S.goals[T] = S.goals[T] || []).push(n);
+  commit();
+  const el = board.querySelector(`.note[data-id="${n.id}"]`);
+  if (el) {
+    el.classList.add('placed'); setTimeout(() => el.classList.remove('placed'), 400);
+    editInPlace(el.querySelector('.ntitle'), n.title, val => { n.title = val; });
+  }
+});
+tray.addEventListener('pointercancel', () => { if (pdrag) { pdrag.g.remove(); pdrag = null; $('trayWrap').classList.remove('away'); } });
+
+// Each note gets its own small, steady tilt (-1.5° to 1.5°) so the board looks hand-placed
+function tilt(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 31) - 15) / 10; }
+
+// Peel a note off (it lifts and follows the cursor), then press it back down; it snaps to the grid
+let ndrag = null;
+board.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.note');
+  if (!el || e.button !== 0 || e.target.closest('button, input, textarea, .item, .nink.on, .ntools') || e.target.isContentEditable) return;
+  const n = NOTES[el.dataset.id].n;
+  ndrag = { el, n, sx: e.clientX, sy: e.clientY, ox: n.bx, oy: n.by, lifted: false };
+  board.setPointerCapture(e.pointerId);
+});
+board.addEventListener('pointermove', e => {
+  if (!ndrag) return;
+  const dx = e.clientX - ndrag.sx, dy = e.clientY - ndrag.sy;
+  if (!ndrag.lifted) {
+    if (Math.hypot(dx, dy) < 4) return;
+    ndrag.lifted = true;
+    ndrag.el.classList.remove('placed');
+    ndrag.el.classList.add('dragging');
+  }
+  ndrag.el.style.left = Math.max(0, ndrag.ox + dx) + 'px';     // follows the hand smoothly while lifted
+  ndrag.el.style.top = Math.max(0, ndrag.oy + dy) + 'px';
+});
+board.addEventListener('pointerup', e => {
+  if (!ndrag) return;
+  const { el, n, lifted, ox, oy, sx, sy } = ndrag; ndrag = null;
+  e.ltNote = true;                                   // this click was on a note: don't close it
+  if (!lifted) return openNote(n);                   // a click (not a drag) opens the note for writing / drawing
+  n.bx = Math.max(0, snap(ox + e.clientX - sx));
+  n.by = Math.max(0, snap(oy + e.clientY - sy));
+  n.bz = S.zTop = (S.zTop || 1) + 1;                             // the note you just placed sits on top
+  el.style.transition = 'left .16s ease-out, top .16s ease-out, transform .35s cubic-bezier(.2,.9,.3,1.35), box-shadow .3s ease';
+  el.style.left = n.bx + 'px'; el.style.top = n.by + 'px'; el.style.zIndex = n.bz;
+  el.classList.remove('dragging');
+  el.classList.add('placed');
+  setTimeout(() => { el.style.transition = ''; el.classList.remove('placed'); }, 400);
+  persist();
+});
+
+// ---------- Calendar: a summary page for each month ----------
+function renderCal() {
+  const T = dateKey(), m = S.calMonth || T.slice(0, 7);
+  const [y, mo] = m.split('-').map(Number);
+  const done = [], open = [];
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {
+    if (isDone(n)) { if ((n.doneAt || k).slice(0, 7) === m) done.push({ n, day: n.doneAt || k }); }
+    else if (k.slice(0, 7) === m) open.push(n);
+  }));
+  const items = done.reduce((a, x) => a + x.n.children.length, 0);
+  const monthGoals = S.goals[m] || [];
+  const mini = (n, cls = '') => `<div class="mini ${cls}" style="${noteBg(n)};--r:${tilt(n.id)}deg"><b>${esc(n.title)}</b>
+      ${n.children.map(c => `<div>${isDone(c) ? '✓' : '○'} ${esc(c.title)}</div>`).join('')}</div>`;
+  const byDay = {}, openByDay = {};
+  done.forEach(x => (byDay[x.day] = byDay[x.day] || []).push(x.n));
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {
+    if (!isDone(n)) openByDay[k] = (openByDay[k] || 0) + 1;
+  }));
+
+  let html = `<div class="calpage"><div class="calhead"><button data-cal="-1" title="Previous month">‹</button>
+      <h2>${keyDate(m).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+      <button data-cal="1" title="Next month">›</button></div>
+    ${S.theme && S.theme.cal === 'seasonal' ? `<div class="season">${SEASONS[seasonOf(m)].name}</div>` : ''}
+    <div class="calsum"><b>${done.length}</b> notes finished · <b>${items}</b> items checked · <b>${open.length}</b> still open
+      ${monthGoals.length ? ` · monthly goals <b>${monthGoals.filter(isDone).length}/${monthGoals.length}</b>` : ''}</div>`;
+
+  // Month grid: Sunday → Saturday, padded with the neighbouring months' days
+  const startDow = new Date(y, mo - 1, 1).getDay(), daysIn = new Date(y, mo, 0).getDate();
+  const weeks = Math.ceil((startDow + daysIn) / 7);
+  html += '<div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < weeks * 7; i++) {
+    const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
+    const notes = byDay[k] || [];
+    const chips = notes.slice(0, 3).map(n => `<div class="chip" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
+    const more = notes.length > 3 ? `<div class="more">+${notes.length - 3} more</div>` : '';
+    const openTxt = openByDay[k] && k <= T ? `<div class="opencount">${openByDay[k]} still open</div>` : '';
+    html += `<div class="cell${inMonth ? '' : ' out'}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}">
+      <span class="num">${date.getDate()}</span>${chips}${more}${openTxt}</div>`;
+  }
+  html += '</div>';
+
+  // Below the grid: the chosen day's notes in full, then this month's goals
+  const sel = S.calSel && S.calSel.slice(0, 7) === m ? S.calSel : (T.slice(0, 7) === m ? T : null);
+  html += '<div class="detail">';
+  if (sel) {
+    const list = byDay[sel] || [];
+    html += `<h3>${dayTitle(sel)}</h3>` + (list.length ? `<div class="minis">${list.map(n => mini(n)).join('')}</div>`
+      : '<p class="cal-empty">Nothing finished this day. Finished sticky notes land here.</p>');
+  } else html += '<p class="cal-empty">Click a day to see what you finished.</p>';
+  if (monthGoals.length) html += `<h4>This month's goals</h4><div class="minis">${monthGoals.map(n => mini(n, isDone(n) ? '' : 'open')).join('')}</div>`;
+  html += `</div><svg class="inklayer" data-key="cal:${m}">${inkInner('cal:' + m)}</svg></div>`;
+  $('cal').innerHTML = html;
+}
+$('cal').addEventListener('click', e => {
+  const cell = e.target.closest('[data-day]');
+  if (cell) { S.calSel = cell.dataset.day; S.calMonth = cell.dataset.day.slice(0, 7); return commit(); }
+  const b = e.target.closest('[data-cal]'); if (!b) return;
+  const [y, mo] = (S.calMonth || dateKey().slice(0, 7)).split('-').map(Number);
+  const d = new Date(y, mo - 1 + Number(b.dataset.cal), 1);
+  S.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; S.calSel = null; commit();
+});
+
+// ---------- Themes (Board + Calendar) ----------
+const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const around = (n, r, f) => Array.from({ length: n }, (_, i) => f(Math.cos(i * 2 * Math.PI / n) * r, Math.sin(i * 2 * Math.PI / n) * r, i));
+// Kid-style crayon drawings: wobbly lines from an SVG displacement filter
+const DOODLE = (() => {
+  const star = around(10, 1, (x, y, i) => `${(350 + x * (i % 2 ? 11 : 26)).toFixed(1)},${(200 + y * (i % 2 ? 11 : 26)).toFixed(1)}`).join(' ');
+  const rays = around(8, 1, (x, y) => `M${70 + x * 34} ${70 + y * 34}L${70 + x * 48} ${70 + y * 48}`).join('');
+  const petals = around(6, 16, (x, y) => `<circle cx="${232 + x}" cy="${288 + y}" r="10"/>`).join('');
+  return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420">
+    <defs><filter id="w"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs>
+    <g filter="url(#w)" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".5">
+      <g stroke="#ffb703"><circle cx="70" cy="70" r="26"/><path d="${rays}M58 76Q70 88 82 76"/><circle cx="61" cy="64" r="2"/><circle cx="79" cy="64" r="2"/></g>
+      <path stroke="#4ea8de" d="M262 82Q248 62 272 56Q280 34 304 46Q322 32 336 52Q358 52 354 72Q358 90 334 90L272 92Q254 92 262 82Z"/>
+      <g stroke="#ef476f"><path d="M40 252h92v80h-92z"/><path d="M28 254L86 198L144 254"/></g>
+      <path stroke="#8d6e63" d="M76 332v-36h22v36"/><path stroke="#4ea8de" d="M106 270h18v18h-18z"/>
+      <path stroke="#52b788" d="M232 390Q226 345 232 304M232 356Q252 340 262 356Q246 366 232 356"/>
+      <g stroke="#ff70a6">${petals}</g><circle stroke="#ffb703" cx="232" cy="288" r="7"/>
+      <polygon stroke="#9b5de5" points="${star}"/>
+      <path stroke="#f15bb5" d="M180 170C156 150 158 124 178 130C186 132 188 140 188 142C190 134 198 128 206 132C222 140 210 160 180 170Z"/>
+      <g stroke="#3a86ff"><circle cx="352" cy="300" r="13"/><path d="M352 313L352 352M330 328L374 326M352 352L338 380M352 352L366 380"/></g>
+      <path stroke="#52b788" d="M10 410Q30 396 44 410Q60 396 76 410Q94 398 110 410"/>
+    </g></svg>`);
+})();
+document.documentElement.style.setProperty('--doodle', DOODLE);
+
+// Planes: white airliners with dashed flight paths, clouds and a paper plane on a sky-blue background
+const PLANES = (() => {
+  const jet = 'M-22 0C-22-3 18-4 25 0C18 4-22 3-22 0ZM-1-1.5L-13-19H-7L11-1.5ZM-1 1.5L-13 19H-7L11 1.5ZM-19-1L-26-10H-22L-13-1ZM-19 1L-26 10H-22L-13 1Z';
+  return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320">
+    <g fill="#fff" opacity=".55"><ellipse cx="250" cy="60" rx="34" ry="11"/><ellipse cx="232" cy="52" rx="18" ry="11"/><ellipse cx="60" cy="250" rx="40" ry="12"/><ellipse cx="80" cy="241" rx="20" ry="12"/></g>
+    <path d="M20 150Q80 110 140 120" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 7" fill="none" stroke-linecap="round" opacity=".85"/>
+    <g transform="translate(166 118) rotate(-8)"><path d="${jet}" fill="#fff"/><path d="${jet}" fill="none" stroke="#7aa7d1" stroke-width="1"/></g>
+    <path d="M200 290Q250 250 280 205" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" fill="none" stroke-linecap="round" opacity=".75"/>
+    <g transform="translate(292 188) rotate(-55) scale(.7)"><path d="${jet}" fill="#fff"/><path d="${jet}" fill="none" stroke="#7aa7d1" stroke-width="1.2"/></g>
+    <g transform="translate(70 50) rotate(12)" stroke="#fff" stroke-width="2" stroke-linejoin="round" fill="rgba(255,255,255,.35)">
+      <path d="M-18 6L20-8L-4 14Z"/><path d="M-4 14L-2 4L20-8"/></g>
+  </svg>`);
+})();
+// Travel: an old map — parchment, latitude/longitude lines, landmasses, compass rose, dotted route with a pin, passport stamp
+const TRAVEL = (() => {
+  const rose = around(8, 1, (x, y, i) => `${(80 + x * (i % 2 ? 9 : 30)).toFixed(1)},${(84 + y * (i % 2 ? 9 : 30)).toFixed(1)}`).join(' ');
+  return svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="380">
+    <g stroke="#bda67a" stroke-width="1" opacity=".55" fill="none"><path d="M0 95H380M0 190H380M0 285H380"/><path d="M95 0Q85 190 95 380M190 0V380M285 0Q295 190 285 380"/></g>
+    <g fill="#d8c59a" stroke="#b49a68" stroke-width="1.2" opacity=".75">
+      <path d="M150 40Q190 20 230 42Q262 50 250 84Q262 110 226 118Q196 132 176 112Q146 108 140 80Q128 56 150 40Z"/>
+      <path d="M20 200Q52 178 92 196Q118 214 104 244Q112 280 78 288Q44 296 34 266Q8 240 20 200Z"/>
+      <path d="M250 230Q296 214 336 236Q366 256 350 292Q330 330 288 322Q250 314 246 282Q232 252 250 230Z"/>
+    </g>
+    <polygon points="${rose}" fill="#7a5a3a" opacity=".8"/><circle cx="80" cy="84" r="34" fill="none" stroke="#7a5a3a" stroke-width="1.2" opacity=".7"/>
+    <path d="M90 250Q170 200 200 150Q232 110 300 150Q330 170 318 200" fill="none" stroke="#b5462f" stroke-width="2.6" stroke-dasharray="1 7" stroke-linecap="round"/>
+    <g transform="translate(318 204)"><path d="M0 0C-9-12-10-16-10-20A10 10 0 0 1 10-20C10-16 9-12 0 0Z" fill="#b5462f"/><circle cy="-20" r="3.6" fill="#fff"/></g>
+    <g transform="translate(230 330) rotate(-14)" fill="none" stroke="#3b6e8f" stroke-width="2" opacity=".6">
+      <circle r="26"/><circle r="20" stroke-width="1"/><polygon points="0,-10 3,-3 10,-3 4,2 6,9 0,5 -6,9 -4,2 -10,-3 -3,-3" fill="#3b6e8f" stroke="none"/></g>
+  </svg>`);
+})();
+document.documentElement.style.setProperty('--planes', PLANES);
+document.documentElement.style.setProperty('--travel', TRAVEL);
+
+// Seasons: the wall decoration follows the month being shown
+const SEASON_ART = {
+  winter: `<g stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none">${[[30, 32, 1], [112, 70, .7], [62, 120, .85]].map(([x, y, s]) =>
+    `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-12V12M-10.4-6 10.4 6M-10.4 6 10.4-6M-3-9 0-12 3-9M-3 9 0 12 3 9"/></g>`).join('')}</g>`,
+  spring: [[34, 38, 1], [112, 92, .75]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})" opacity=".75">
+    <g fill="#f4a7bf">${around(5, 7, (px, py) => `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5"/>`).join('')}</g><circle r="3" fill="#ffd166"/></g>`).join(''),
+  summer: `<g transform="translate(40 42)" opacity=".7"><circle r="10" fill="#ffd25e"/><path stroke="#ffc23d" stroke-width="2.5" stroke-linecap="round" d="${around(8, 1, (x, y) => `M${(x * 14).toFixed(1)} ${(y * 14).toFixed(1)}L${(x * 20).toFixed(1)} ${(y * 20).toFixed(1)}`).join('')}"/></g>
+    <g transform="translate(115 112) scale(.6)" opacity=".6"><circle r="10" fill="#ffd25e"/></g>`,
+  autumn: [[36, 40, 25], [112, 104, -35], [100, 30, 70]].map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${i === 2 ? .7 : 1})" opacity=".7">
+    <path d="M0-14C9-8 10 4 0 14C-10 4-9-8 0-14Z" fill="${['#e58a3a', '#d9622b', '#e8b04a'][i]}"/><path d="M0-12V16" stroke="#9c4f1a" stroke-width="1.2"/></g>`).join(''),
+};
+const SEASONS = {
+  winter: { name: 'Winter', wall: '#dbe7f2', paper: '#fbfdff', ink: '#20344a', muted: '#7d93ab', accent: '#3b7dd8' },
+  spring: { name: 'Spring', wall: '#e5efdc', paper: '#fdfffa', ink: '#2f3d2b', muted: '#7d8f72', accent: '#d46a92' },
+  summer: { name: 'Summer', wall: '#fbeec6', paper: '#fffdf5', ink: '#4a3a18', muted: '#a08a50', accent: '#e08a00' },
+  autumn: { name: 'Autumn', wall: '#f1dcc3', paper: '#fffaf3', ink: '#4a2e1a', muted: '#a07a5a', accent: '#c8541e' },
+};
+Object.keys(SEASONS).forEach(k => { SEASONS[k].img = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150">${SEASON_ART[k]}</svg>`); });
+const seasonOf = m => ['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][+m.slice(5, 7) - 1];
+
+const CAL_THEMES = {
+  cream:    { name: 'Cream',    wall: '#f3ece0', paper: '#fffdf8', ink: '#3d2f22', muted: '#a08a70', accent: '#c0392b', line: '#e6d9c3' },
+  plain:    { name: 'Plain',    wall: '#f4f4f4', paper: '#ffffff', ink: '#222222', muted: '#8c8c8c', accent: '#2f6fd6', line: '#e5e5e5', cls: 'ct-plain' },
+  seasonal: { name: 'Seasons' },
+  cars:     { name: 'Cars',     wall: '#1d1f23', paper: '#f7f7f5', ink: '#151515', muted: '#777777', accent: '#d62828', line: '#dddddd', out: '#ededeb', cls: 'ct-cars' },
+  crayon:   { name: 'Crayons',  wall: '#fff6e6', paper: '#fffefa', ink: '#3a3a3a', muted: '#9a8f80', accent: '#ff5e5b', img: DOODLE, cls: 'ct-crayon' },
+  planes:   { name: 'Planes',   wall: '#bfdcf3', paper: '#ffffff', ink: '#1e3550', muted: '#6d88a6', accent: '#1d6fd1', line: '#d6e4f1', img: PLANES, cls: 'ct-planes' },
+  travel:   { name: 'Travel',   wall: '#ece0c4', paper: '#fffaf0', ink: '#3d2f22', muted: '#9a8262', accent: '#b5462f', line: '#e5d6b6', img: TRAVEL, cls: 'ct-travel' },
+  kraft:    { name: 'Kraft',    wall: '#cdb38c', paper: '#efe2c8', ink: '#3b2b1b', muted: '#8a6e4c', accent: '#b5462f', line: '#d6c29f' },
+  notebook: { name: 'Notebook', wall: '#dfe8f1', paper: '#ffffff', ink: '#22344a', muted: '#6f86a0', accent: '#2f6fd6', line: '#d3e0ed' },
+  sage:     { name: 'Sage',     wall: '#e3eadf', paper: '#fbfdf8', ink: '#2f3d2b', muted: '#7d8f72', accent: '#4f8a3a' },
+  blush:    { name: 'Blush',    wall: '#f5e4e4', paper: '#fffafa', ink: '#4a2c32', muted: '#b08890', accent: '#d0567a' },
+  night:    { name: 'Night',    wall: '#1f2430', paper: '#2a3040', ink: '#ece6da', muted: '#9aa3b5', accent: '#f0a35e', line: '#3d4558' },
+  photo:    { name: 'Photo' },
+  custom:   { name: 'Custom' },
+};
+const BOARD_THEMES = [['graph', 'Graph'], ['plain', 'Plain'], ['dots', 'Dots'], ['cork', 'Cork'], ['chalk', 'Chalk'],
+  ['kraft', 'Kraft'], ['asphalt', 'Cars'], ['planes', 'Planes'], ['travel', 'Travel'], ['crayon', 'Crayons'], ['photo', 'Photo'], ['custom', 'Custom']];
+const photoUrl = d => d ? `url("${d}")` : 'none';
+
+function calTheme(m) {
+  const th = S.theme;
+  if (th.cal === 'seasonal') return SEASONS[seasonOf(m)];
+  if (th.cal === 'photo') return { ...CAL_THEMES.cream, img: photoUrl(th.calPhoto), cls: 'ct-photo' };
+  if (th.cal === 'custom') return { wall: th.calWall || '#f3ece0', paper: th.calPaper || '#fffdf8', accent: th.calAccent || '#c0392b', ink: '#2b2b2b', muted: '#8c8c8c' };
+  return CAL_THEMES[th.cal] || CAL_THEMES.cream;
+}
+function applyTheme() {
+  const th = S.theme = S.theme || { board: 'graph', cal: 'cream' };
+  board.className = 'bt-' + th.board;
+  board.style.setProperty('--bbg', th.boardBg || '#fafafa');
+  board.style.setProperty('--bphoto', photoUrl(th.boardPhoto));
+  const t = calTheme(S.calMonth || dateKey().slice(0, 7)), c = $('cal');
+  c.className = t.cls || '';
+  c.style.setProperty('--wall', t.wall); c.style.setProperty('--paper', t.paper);
+  c.style.setProperty('--ink', t.ink); c.style.setProperty('--muted', t.muted); c.style.setProperty('--accent', t.accent);
+  c.style.setProperty('--line', t.line || `color-mix(in srgb, ${t.ink} 14%, ${t.paper})`);
+  c.style.setProperty('--wallimg', t.img || 'none');
+  if (t.out) c.style.setProperty('--out', t.out); else c.style.removeProperty('--out');
+}
+
+const themePanel = $('themePanel');
+function renderThemePanel() {
+  const th = S.theme;
+  const photoRow = which => {
+    const has = th[which + 'Photo'];
+    return `<div class="custom"><button class="upl" data-upload="${which}">${has ? 'Change photo…' : 'Upload your own photo…'}</button>
+      ${has ? `<button class="upl rm" data-remove="${which}">Remove photo</button>` : ''}</div>`;
+  };
+  const photoTile = d => d ? `background:#eee url('${d}') center / cover` : 'background:#eee';
+  if (isBoard()) {
+    themePanel.innerHTML = `<p>Board background</p><div class="tiles">${BOARD_THEMES.map(([k, name]) => {
+      const st = k === 'custom' ? ` style="background:${th.boardBg || '#fafafa'}"` : k === 'photo' ? ` style="${photoTile(th.boardPhoto)}"` : '';
+      return `<button class="tile bt-${k}${th.board === k ? ' on' : ''}" data-bt="${k}"${st}><span>${name}</span></button>`;
+    }).join('')}</div>
+      <div class="custom"><label>Custom color <input type="color" data-k="boardBg" value="${th.boardBg || '#fafafa'}"></label></div>
+      ${photoRow('board')}`;
+  } else {
+    const prev = (k, t) => {
+      if (k === 'seasonal') return `background:linear-gradient(90deg, ${['winter', 'spring', 'summer', 'autumn'].map(s => SEASONS[s].wall).join(',')})`;
+      if (k === 'custom') return `background:${th.calWall || '#f3ece0'}`;
+      if (k === 'photo') return photoTile(th.calPhoto);
+      return `background:${t.wall}${t.img ? `;background-image:${t.img};background-size:110px` : ''}`;
+    };
+    themePanel.innerHTML = `<p>Calendar style</p><div class="tiles">${Object.entries(CAL_THEMES).map(([k, t]) => {
+      const p = k === 'seasonal' ? SEASONS[seasonOf(S.calMonth || dateKey().slice(0, 7))] : k === 'custom' ? calThemeCustom() : k === 'photo' ? CAL_THEMES.cream : t;
+      return `<button class="tile${th.cal === k ? ' on' : ''}" data-ct="${k}" style="${prev(k, t)}"><div class="pg" style="background:${p.paper}"><i style="background:${p.accent}"></i></div><span>${t.name}</span></button>`;
+    }).join('')}</div>
+      <div class="custom">Custom:
+        <label>Wall <input type="color" data-k="calWall" value="${th.calWall || '#f3ece0'}"></label>
+        <label>Page <input type="color" data-k="calPaper" value="${th.calPaper || '#fffdf8'}"></label>
+        <label>Accent <input type="color" data-k="calAccent" value="${th.calAccent || '#c0392b'}"></label></div>
+      ${photoRow('cal')}`;
+  }
+}
+
+// Your own background photo: shrunk to at most 1920px and saved as a JPEG inside the tracker
+const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+document.body.appendChild(photoInput);
+let photoFor = null;
+function pickPhoto(which) { photoFor = which; photoInput.value = ''; photoInput.click(); }
+photoInput.addEventListener('change', () => {
+  const f = photoInput.files[0]; if (!f || !photoFor) return;
+  const img = new Image(), src = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 1920 / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(src);
+    const key = photoFor + 'Photo', before = S.theme[key], beforeTheme = photoFor === 'board' ? S.theme.board : S.theme.cal;
+    S.theme[key] = cv.toDataURL('image/jpeg', 0.82);
+    if (photoFor === 'board') S.theme.board = 'photo'; else S.theme.cal = 'photo';
+    if (!persist()) {                     // browser storage full: undo and explain
+      S.theme[key] = before;
+      if (photoFor === 'board') S.theme.board = beforeTheme; else S.theme.cal = beforeTheme;
+      alert('That photo is too big to save here. Try a smaller photo.');
+    }
+    commit(); renderThemePanel();
+  };
+  img.onerror = () => { URL.revokeObjectURL(src); alert('That file could not be opened as a picture.'); };
+  img.src = src;
+});
+const calThemeCustom = () => ({ paper: S.theme.calPaper || '#fffdf8', accent: S.theme.calAccent || '#c0392b' });
+$('themeBtn').onclick = () => {
+  if (themePanel.classList.toggle('open')) {
+    renderThemePanel();
+    const r = $('themeBtn').getBoundingClientRect();
+    themePanel.style.top = (r.bottom + 8) + 'px';
+    themePanel.style.left = Math.max(8, Math.min(r.left - 140, innerWidth - 336)) + 'px';
+  }
+};
+themePanel.addEventListener('click', e => {
+  const up = e.target.closest('[data-upload]'); if (up) return pickPhoto(up.dataset.upload);
+  const rm = e.target.closest('[data-remove]');
+  if (rm) {
+    const w = rm.dataset.remove; delete S.theme[w + 'Photo'];
+    if (w === 'board' && S.theme.board === 'photo') S.theme.board = 'graph';
+    if (w === 'cal' && S.theme.cal === 'photo') S.theme.cal = 'cream';
+    commit(); return renderThemePanel();
+  }
+  const b = e.target.closest('[data-bt], [data-ct]'); if (!b) return;
+  // Picking "Photo" before uploading one opens the file picker
+  if (b.dataset.bt === 'photo' && !S.theme.boardPhoto) return pickPhoto('board');
+  if (b.dataset.ct === 'photo' && !S.theme.calPhoto) return pickPhoto('cal');
+  if (b.dataset.bt) S.theme.board = b.dataset.bt; else S.theme.cal = b.dataset.ct;
+  commit(); renderThemePanel();
+});
+themePanel.addEventListener('input', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  S.theme[k] = e.target.value;
+  if (k === 'boardBg') S.theme.board = 'custom'; else S.theme.cal = 'custom';
+  commit();
+  themePanel.querySelectorAll('.tile').forEach(t => t.classList.toggle('on', (t.dataset.bt || t.dataset.ct) === 'custom'));
+});
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#themePanel, #themeBtn')) themePanel.classList.remove('open');
+});
+
+// ---------- Drawing: Pen, Sharpie, Pencil, Eraser ----------
+// Strokes are saved per surface: the Board, and each Calendar month.
+const INK_TOOLS = { pen: { w: 2.4, op: 1 }, sharpie: { w: 7, op: .92 }, pencil: { w: 1.8, op: .7 } };
+const INK_COLORS = ['#1f1f1f', '#2563eb', '#dc2626', '#16a34a', '#ea580c', '#7c3aed'];
+const inkPrefs = () => (S.inkPrefs = S.inkPrefs || { tool: 'none', color: '#1f1f1f' });
+const inkKey = () => isBoard() ? 'board' : 'cal:' + (S.calMonth || dateKey().slice(0, 7));
+function pathD(p) {
+  if (p.length === 1) return `M${p[0][0]} ${p[0][1]}l.01 0`;
+  let d = `M${p[0][0]} ${p[0][1]}`;
+  for (let i = 1; i < p.length - 1; i++) {
+    const mx = ((p[i][0] + p[i + 1][0]) / 2).toFixed(1), my = ((p[i][1] + p[i + 1][1]) / 2).toFixed(1);
+    d += `Q${p[i][0]} ${p[i][1]} ${mx} ${my}`;
+  }
+  const l = p[p.length - 1];
+  return d + `L${l[0]} ${l[1]}`;
+}
+function strokeAttrs(s) {
+  const t = INK_TOOLS[s.t];
+  return `stroke="${s.c}" stroke-width="${t.w}" opacity="${t.op}" fill="none" stroke-linecap="round" stroke-linejoin="round"${s.t === 'pencil' ? ' filter="url(#pencilF)"' : ''}`;
+}
+function inkInner(key) {
+  const strokes = (S.ink && S.ink[key]) || [];
+  return `<defs><filter id="pencilF" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></defs>` + strokes.map(s => `<path d="${pathD(s.pts)}" ${strokeAttrs(s)}/>`).join('');
+}
+function renderDock() {
+  const dock = $('inkDock'), p = inkPrefs();
+  $('inkWrap').style.display = isInk() ? 'block' : 'none';
+  dock.style.setProperty('--inkc', p.tool === 'none' ? '#d6d6d6' : p.tool === 'eraser' ? '#999' : p.color);
+  document.body.classList.toggle('inking', isInk() && p.tool !== 'none');
+  document.body.classList.toggle('erasing', isInk() && p.tool === 'eraser');
+  const icon = w => `<svg width="20" height="12"><path d="M2 9Q10 1 18 7" stroke="currentColor" stroke-width="${w}" fill="none" stroke-linecap="round"/></svg>`;
+  const tools = [['none', 'Off', ''], ['pen', 'Pen', icon(1.6)], ['sharpie', 'Sharpie', icon(4.5)], ['pencil', 'Pencil', icon(1.2)], ['eraser', 'Eraser', '']];
+  dock.innerHTML = tools.map(([k, n, ic]) => `<button class="tool${p.tool === k ? ' on' : ''}" data-tool="${k}">${ic}${n}</button>`).join('')
+    + '<span class="sep"></span>'
+    + INK_COLORS.map(c => `<button class="sw${p.color === c ? ' on' : ''}" data-ink="${c}" style="background:${c}" title="Ink color"></button>`).join('')
+    + `<input type="color" id="inkColor" value="${p.color}" title="Any color">`
+    + '<span class="sep"></span><button class="clear" id="inkClear">Clear drawing</button>';
+}
+$('inkDock').addEventListener('click', e => {
+  const p = inkPrefs(), b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tool) p.tool = b.dataset.tool;
+  else if (b.dataset.ink) { p.color = b.dataset.ink; if (p.tool === 'none' || p.tool === 'eraser') p.tool = 'pen'; }
+  else if (b.id === 'inkClear') {
+    const key = inkKey();
+    if (!(S.ink && S.ink[key] && S.ink[key].length) || !confirm(isBoard() ? 'Erase all drawing on the board?' : 'Erase all drawing on this month?')) return;
+    delete S.ink[key]; return commit();
+  }
+  persist(); renderDock();
+});
+$('inkDock').addEventListener('input', e => {
+  if (e.target.id !== 'inkColor') return;
+  const p = inkPrefs(); p.color = e.target.value; if (p.tool === 'none' || p.tool === 'eraser') p.tool = 'pen';
+  persist(); renderDock();
+});
+let inkDraw = null;
+const inkPt = (svg, e) => { const r = svg.getBoundingClientRect(); return [+(e.clientX - r.left).toFixed(1), +(e.clientY - r.top).toFixed(1)]; };
+function eraseAt(svg, key, [x, y]) {
+  const arr = (S.ink && S.ink[key]) || [];
+  const keep = arr.filter(s => !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 196));
+  if (keep.length !== arr.length) { S.ink[key] = keep; svg.innerHTML = inkInner(key); }
+}
+document.addEventListener('pointerdown', e => {
+  const svg = e.target.closest && e.target.closest('.inklayer');
+  const p = inkPrefs();
+  if (!svg || p.tool === 'none' || e.button !== 0) return;
+  e.preventDefault();
+  const key = svg.dataset.key, pt = inkPt(svg, e);
+  svg.setPointerCapture(e.pointerId);
+  if (p.tool === 'eraser') { inkDraw = { svg, key, erase: true }; eraseAt(svg, key, pt); return; }
+  const stroke = { t: p.tool, c: p.color, pts: [pt] };
+  const live = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.appendChild(live);
+  live.setAttribute('d', pathD(stroke.pts));
+  strokeAttrs(stroke).match(/[\w-]+="[^"]*"/g).forEach(a => { const [k, v] = a.split('='); live.setAttribute(k, v.slice(1, -1)); });
+  inkDraw = { svg, key, stroke, live };
+});
+document.addEventListener('pointermove', e => {
+  if (!inkDraw) return;
+  const pt = inkPt(inkDraw.svg, e);
+  if (inkDraw.erase) return eraseAt(inkDraw.svg, inkDraw.key, pt);
+  const pts = inkDraw.stroke.pts, last = pts[pts.length - 1];
+  if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 1.5) return;
+  pts.push(pt); inkDraw.live.setAttribute('d', pathD(pts));
+});
+document.addEventListener('pointerup', () => {
+  if (!inkDraw) return;
+  const d = inkDraw; inkDraw = null;
+  if (!d.erase) { S.ink = S.ink || {}; (S.ink[d.key] = S.ink[d.key] || []).push(d.stroke); }
+  persist();
+});
+
+// ---------- Sidebar open / close ----------
+function setSidebar(open) {
+  $('app').classList.toggle('closed', !open);
+  localStorage.setItem(UIKEY, open ? 'open' : 'closed');
+}
+setSidebar(localStorage.getItem(UIKEY) !== 'closed');
+$('sideBtn').onclick = $('sideHandle').onclick = () => setSidebar($('app').classList.contains('closed'));
+// "[" also opens / closes the sidebar (when you're not typing)
+document.addEventListener('keydown', e => {
+  if (e.key === '[' && !e.target.closest('input, textarea, [contenteditable="true"]')) setSidebar($('app').classList.contains('closed'));
+});
+document.querySelector('aside').addEventListener('transitionend', () => applyView());
+
+// ---------- Pan / zoom ----------
+const getView = () => isPage() ? null : isHub() ? S.hubView : S.trees[S.current].view;
+const setView = v => { if (isHub()) S.hubView = v; else S.trees[S.current].view = v; };
+function applyView() {
+  const v = getView(); if (!v) return;
+  world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
+  const g = GRID * v.z, G = g * 5;
+  view.style.backgroundSize = `${G}px ${G}px, ${G}px ${G}px, ${g}px ${g}px, ${g}px ${g}px`;
+  view.style.backgroundPosition = `${v.x}px ${v.y}px`;
+}
+function fit() {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  walkVis(VROOT, n => {
+    const el = nodesEl.querySelector(`[data-id="${n.id}"]`);
+    minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x + W); maxY = Math.max(maxY, n.y + (el ? el.offsetHeight : 60));
+  });
+  const vw = view.clientWidth, vh = view.clientHeight, bw = maxX - minX, bh = maxY - minY;
+  // Never shrink below a readable size; if the tree is bigger than the screen, start at the top card and drag to see more
+  const z = Math.max(0.8, Math.min(1, (vw - 120) / bw, (vh - 140) / bh));
+  const x = bw * z <= vw - 60 ? (vw - bw * z) / 2 - minX * z : vw / 2 - (VROOT.x + W / 2) * z;
+  const y = bh * z <= vh - 100 ? (vh - 40 - bh * z) / 2 - minY * z : 40 - minY * z;
+  setView({ z, x, y });
+  applyView();
+}
+function zoomAt(f, cx, cy) {
+  const v = getView(), z = Math.max(0.3, Math.min(2, v.z * f));
+  v.x = cx - (cx - v.x) * (z / v.z); v.y = cy - (cy - v.y) * (z / v.z); v.z = z;
+  applyView(); persist();
+}
+function setScale(s) {
+  if (s === S.scale) return;
+  S.scale = s; S.hubView = null; commit();
+}
+let lastWheel = 0;
+view.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (isHub() && !e.ctrlKey) {               // in My Life the wheel steps Year ↔ Month ↔ Day
+    const now = Date.now(); if (now - lastWheel < 350) return; lastWheel = now;
+    const i = SCALES.indexOf(S.scale) + (e.deltaY < 0 ? -1 : 1);   // scroll up → wider (Year), scroll down → Today
+    if (i >= 0 && i < SCALES.length) setScale(SCALES[i]);
+    return;
+  }
+  const r = view.getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+$('scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setScale(b.dataset.s); });
+$('zIn').onclick = () => zoomAt(1.2, view.clientWidth / 2, view.clientHeight / 2);
+$('zOut').onclick = () => zoomAt(1 / 1.2, view.clientWidth / 2, view.clientHeight / 2);
+
+// ---------- Click to check off · drag to move (snaps to grid) ----------
+let drag = null;
+view.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || e.target.closest('button, .scale, .zoom') || e.target.isContentEditable) return;
+  const card = e.target.closest('.node');
+  const v = getView();
+  drag = { sx: e.clientX, sy: e.clientY, card, moved: false, ox: v.x, oy: v.y };
+  const vn = card && VMAP[card.dataset.id];
+  if (vn && vn.src && !isHub()) {           // cards in your own trees can be dragged; My Life arranges itself
+    const moving = [];
+    if (e.altKey) moving.push(vn); else walkVis(vn, m => moving.push(m));
+    drag.moving = moving.map(m => ({ m, ox: m.src.x, oy: m.src.y }));
+  }
+  view.setPointerCapture(e.pointerId);
+});
+view.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dxs = e.clientX - drag.sx, dys = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dxs, dys) < 5) return;
+  drag.moved = true;
+  if (drag.moving) {
+    drag.card.classList.add('dragging');
+    const z = getView().z, lead = drag.moving[0];
+    const dx = snap(lead.ox + dxs / z) - lead.ox, dy = snap(lead.oy + dys / z) - lead.oy;
+    drag.moving.forEach(({ m, ox, oy }) => {
+      m.src.x = m.x = ox + dx; m.src.y = m.y = oy + dy;
+      const el = nodesEl.querySelector(`[data-id="${m.id}"]`);
+      if (el) { el.style.left = m.x + 'px'; el.style.top = m.y + 'px'; }
+    });
+    drawEdges();
+  } else {
+    view.classList.add('panning');
+    const v = getView(); v.x = drag.ox + dxs; v.y = drag.oy + dys; applyView();
+  }
+});
+const endDrag = () => {
+  if (!drag) return;
+  const d = drag; drag = null;
+  view.classList.remove('panning');
+  if (d.card) d.card.classList.remove('dragging');
+  if (!d.moved && d.card) clickCard(VMAP[d.card.dataset.id]);
+  else persist();
+};
+view.addEventListener('pointerup', endDrag);
+view.addEventListener('pointercancel', () => { drag = null; view.classList.remove('panning'); });
+
+function clickCard(v) {
+  if (!v) return;
+  if (v.kind === 'add') return addGoal(v.period);
+  if (v.kind === 'root') return;
+  if (v.virtual) {                          // year / month / day: open or close
+    S.open[S.scale + ':' + v.id] = v.collapsed;
+    return commit();
+  }
+  // a goal or step: check it off (or un-check it)
+  const s = stats(v, SEEN), complete = s.d === s.t;
+  setAll(v, !complete, SEEN);
+  if (!complete) { S.log.push({ id: v.id, title: v.title, at: Date.now() }); markDone(v.id); }
+  else S.log = S.log.filter(x => x.id !== v.id);
+  commit();
+}
+function addGoal(period) {
+  const c = mk('New goal');
+  (S.goals[period.key] = S.goals[period.key] || []).push(c);
+  S.open[S.scale + ':' + period.id] = true;
+  commit(); editTitle(c.id);
+}
+
+// ---------- Card buttons ----------
+nodesEl.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]'); if (!btn) return;
+  const v = VMAP[btn.closest('.node').dataset.id]; if (!v || !v.src) return;
+  const tidy = () => { if (!isHub()) relayout(S.trees[S.current].root); };
+  switch (btn.dataset.act) {
+    case 'step': {
+      const c = mk('New step'); c.color = v.src.color || null;
+      v.src.children.push(c); v.src.collapsed = false; v.src.done = false;
+      tidy(); commit(); editTitle(c.id);
+      break;
+    }
+    case 'rename': editTitle(v.id); break;
+    case 'link': openLinkDialog(v.src); break;
+    case 'open': openTree(v.link, true); break;
+    case 'collapse': v.src.collapsed = !v.src.collapsed; tidy(); commit(); break;
+    case 'del':
+      if (v.children.length && !confirm(`Delete "${v.title}" and everything under it?`)) return;
+      v.parentArr.splice(v.parentArr.indexOf(v.src), 1); tidy(); commit();
+      break;
+    case 'color': {
+      const r = btn.getBoundingClientRect();
+      palette.style.left = r.left + 'px'; palette.style.top = (r.bottom + 6) + 'px';
+      palette.dataset.id = v.id; palette.classList.add('open');
+      break;
+    }
+  }
+});
+// Double-click the main card's title to rename it
+nodesEl.addEventListener('dblclick', e => {
+  const card = e.target.closest('.node.root'); if (card) editTitle(card.dataset.id);
+});
+function editTitle(id) {
+  const el = nodesEl.querySelector(`[data-id="${id}"] .title`); if (!el) return;
+  const v = VMAP[id], before = v.title;
+  el.textContent = before;
+  el.contentEditable = 'true'; el.focus();
+  const r = document.createRange(); r.selectNodeContents(el);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+  el.onkeydown = ev => {
+    if (ev.key === 'Enter') { ev.preventDefault(); el.blur(); }
+    if (ev.key === 'Escape') { el.textContent = before; el.blur(); }
+  };
+  el.onblur = () => {
+    el.contentEditable = 'false';
+    const t = el.textContent.trim() || before;
+    if (v.kind === 'root') S.hubTitle = t; else v.src.title = t;
+    commit();
+  };
+}
+
+// ---------- Colors (the card and everything under it) ----------
+const palette = $('palette');
+palette.innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('');
+palette.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const col = b.dataset.c === DEFAULT_COLOR ? null : b.dataset.c;
+  walk(VMAP[palette.dataset.id].src, m => { m.color = col; });
+  palette.classList.remove('open'); commit();
+});
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#palette, [data-act="color"]')) palette.classList.remove('open');
+});
+
+// ---------- Trees ----------
+function openTree(id, push) {
+  const special = id === HUB || id === BOARD || id === CAL || id === FRIENDS;
+  if (id === FRIENDS) cloudInit();
+  if (!special && !S.trees[id]) return;
+  S.current = id;
+  if (push) S.trail.push(id); else S.trail = special ? [id] : [HUB, id];
+  if (!isPage()) setView(null);                 // always open a tree at a readable size
+  commit();
+}
+$('crumbs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.trail = S.trail.slice(0, +b.dataset.i + 1);
+  S.current = S.trail[S.trail.length - 1]; commit();
+});
+$('trees').addEventListener('click', e => {
+  const item = e.target.closest('.tree-item'); if (!item) return;
+  const id = item.dataset.id;
+  if (e.target.closest('.x')) {
+    if (!confirm(`Delete the tree "${treeName(id)}"? Goals linked to it will be unlinked.`)) return;
+    delete S.trees[id];
+    const unlink = n => { if (n.link === id) n.link = null; };
+    Object.values(S.trees).forEach(t => walk(t.root, unlink));
+    Object.values(S.goals).forEach(arr => arr.forEach(n => walk(n, unlink)));
+    S.trail = S.trail.filter(x => x !== id);
+    if (S.current === id) S.current = S.trail[S.trail.length - 1] || HUB;
+    commit(); return;
+  }
+  openTree(id, false);
+});
+function newTree(title) {
+  const id = uid();
+  S.trees[id] = { id, root: mk(title), view: null };
+  return id;
+}
+$('newTreeBtn').onclick = () => {
+  const name = prompt('Tree name:'); if (!name || !name.trim()) return;
+  openTree(newTree(name.trim()), false);
+};
+
+let linkTarget = null;
+function openLinkDialog(n) {
+  linkTarget = n;
+  const others = Object.keys(S.trees).filter(id => id !== S.current);
+  $('linkSel').innerHTML = `<option value="__new">New tree: ${esc(n.title)}</option>` +
+    others.map(id => `<option value="${id}"${n.link === id ? ' selected' : ''}>${esc(treeName(id))}</option>`).join('');
+  $('unlinkBtn').style.display = n.link ? '' : 'none';
+  $('linkDlg').showModal();
+}
+$('linkCancel').onclick = () => $('linkDlg').close();
+$('unlinkBtn').onclick = () => { linkTarget.link = null; $('linkDlg').close(); commit(); };
+$('linkOk').onclick = () => {
+  const v = $('linkSel').value;
+  $('linkDlg').close();
+  if (v === '__new') { linkTarget.link = newTree(linkTarget.title); openTree(linkTarget.link, true); }
+  else { linkTarget.link = v; commit(); }
+};
+
+// ---------- Toolbar ----------
+$('tidyBtn').onclick = () => { if (isHub()) return; layout(S.trees[S.current].root); setView(null); commit(); };
+$('fitBtn').onclick = () => { fit(); persist(); };
+$('exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+  a.download = `life-tracker-${dateKey()}.json`;
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.v !== 2 || !d.trees || !d.goals) throw 0;
+    if (!confirm('Replace your current tracker with this file?')) return;
+    S = d; S.current = HUB; S.trail = [HUB]; commit();
+  } catch { alert('That file is not a Life Tracker export.'); }
+  e.target.value = '';
+};
+window.addEventListener('resize', () => applyView());
+
+// ---------- Friends: shared sticky notes and dates that sync through Supabase ----------
+// Each person has a shared board. They and their accepted friends can add, check off and remove notes and dates on it.
+const CLOUDKEY = 'lifeTracker.cloud';
+const F = {
+  cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUDKEY)); } catch { return null; } })(),
+  sb: null, user: null, me: null, needName: false, mode: 'in', busy: false, msg: '',
+  names: {}, friends: [], reqIn: [], reqOut: [], sel: null, items: [], month: dateKey().slice(0, 7),
+  newColor: '#fff3a8', chan: null,
+};
+const CHECK = '<svg width="24" height="22" viewBox="0 0 24 22"><path d="M3 12 9 18 21 3" stroke="#1d6fd1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#fff3a8';
+const hashN = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
+const avatar = name => `<span class="av" style="background:hsl(${Math.abs(hashN(name)) % 360} 45% 52%)">${esc((name || '?')[0])}</span>`;
+const nameOf = id => id === F.user?.id ? 'you' : '@' + (F.names[id] || 'friend');
+function frSay(m) { F.msg = m || ''; rf(); }
+function rf() { if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
+
+function loadLib() {
+  if (window.supabase) return Promise.resolve();
+  return new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+    s.onload = ok; s.onerror = () => no(new Error('Could not load the sync library. Are you online?'));
+    document.head.appendChild(s);
+  });
+}
+async function cloudInit() {
+  if (!F.cfg || F.sb) return;
+  try {
+    await loadLib();
+    F.sb = window.supabase.createClient(F.cfg.url, F.cfg.key);
+    const { data } = await F.sb.auth.getSession();
+    await onAuth(data.session);
+    F.sb.auth.onAuthStateChange((_e, s) => { if ((s?.user?.id || null) !== (F.user?.id || null)) setTimeout(() => onAuth(s)); });
+  } catch (e) { F.sb = null; frSay(e.message); }
+}
+async function onAuth(session) {
+  F.user = session?.user || null; F.me = null; F.needName = false;
+  if (F.chan) { F.sb.removeChannel(F.chan); F.chan = null; }
+  if (!F.user) return rf();
+  const { data } = await F.sb.from('profiles').select('id,username').eq('id', F.user.id).maybeSingle();
+  if (!data) { F.needName = true; return rf(); }
+  F.me = data; F.names[data.id] = data.username; F.sel = F.sel || data.id;
+  F.chan = F.sb.channel('lt-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_items' }, () => soon(loadItems))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => soon(loadFriends))
+    .subscribe();
+  await loadFriends(); await loadItems();
+}
+const timers = {};
+function soon(fn) { clearTimeout(timers[fn.name]); timers[fn.name] = setTimeout(fn, 150); }
+async function loadFriends() {
+  if (!F.me) return;
+  const { data: rows, error } = await F.sb.from('friendships').select('id,status,requester,addressee');
+  if (error) return frSay(error.message);
+  const me = F.me.id, other = r => r.requester === me ? r.addressee : r.requester;
+  const ids = [...new Set(rows.map(other))];
+  if (ids.length) {
+    const { data: ps } = await F.sb.from('profiles').select('id,username').in('id', ids);
+    (ps || []).forEach(p => { F.names[p.id] = p.username; });
+  }
+  const pick = f => rows.filter(f).map(r => ({ fid: r.id, id: other(r) }))
+    .sort((a, b) => (F.names[a.id] || '').localeCompare(F.names[b.id] || ''));
+  F.friends = pick(r => r.status === 'accepted');
+  F.reqIn = pick(r => r.status === 'pending' && r.addressee === me);
+  F.reqOut = pick(r => r.status === 'pending' && r.requester === me);
+  if (F.sel !== me && !F.friends.some(f => f.id === F.sel)) { F.sel = me; loadItems(); }
+  rf();
+}
+async function loadItems() {
+  if (!F.me || !F.sel) return;
+  const { data, error } = await F.sb.from('shared_items').select('*').eq('owner', F.sel).order('created_at');
+  if (error) return frSay(error.message);
+  F.items = data || [];
+  const unknown = [...new Set(F.items.map(i => i.author))].filter(id => !F.names[id]);
+  if (unknown.length) {
+    const { data: ps } = await F.sb.from('profiles').select('id,username').in('id', unknown);
+    (ps || []).forEach(p => { F.names[p.id] = p.username; });
+  }
+  rf();
+}
+async function frRun(q, after = loadItems) {      // run a write, show any error, then refresh
+  const { error } = await q;
+  if (error) frSay(error.message); else F.msg = '';
+  await after();
+}
+
+// ---- drawing the Friends page ----
+function renderFriends() {
+  const el = $('friends');
+  const a = document.activeElement, keep = a && el.contains(a) && a.dataset.k
+    ? { k: a.dataset.k, v: a.value, s: a.selectionStart } : null;     // keep what you're typing through live updates
+  const msg = F.msg ? `<p class="fr-msg">${esc(F.msg)}</p>` : '';
+  if (!F.cfg) el.innerHTML = frSetupHTML(msg);
+  else if (!F.sb) el.innerHTML = `<div class="fr-setup fr-card"><h2>Friends</h2><p class="fr-muted">Connecting…</p>${msg}
+    <p><button class="btn ghost" data-fa="disconnect">Change connection</button></p></div>`;
+  else if (!F.user) el.innerHTML = frAuthHTML(msg);
+  else if (F.needName) el.innerHTML = `<div class="fr-setup fr-card"><h2>Pick a username</h2>
+    <p class="fr-muted">Friends add you by this name. 3–20 letters, numbers or _.</p>
+    <form class="fr-form" data-form="name" style="margin-top:14px"><input name="u" data-k="u" placeholder="username" maxlength="20" autocomplete="off"><button class="btn">Save</button></form>${msg}</div>`;
+  else if (!F.me) el.innerHTML = `<div class="fr-setup fr-card"><p class="fr-muted">Loading…</p>${msg}</div>`;
+  else el.innerHTML = `<div class="fr-wrap">${frSideHTML(msg)}${frSpaceHTML()}</div>`;
+  if (keep) { const i = el.querySelector(`[data-k="${CSS.escape(keep.k)}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
+function frSetupHTML(msg) {
+  return `<div class="fr-setup fr-card"><h2>Friends</h2>
+    <p class="fr-muted">Share a board with friends: everyone can add, check off and remove sticky notes and calendar dates, and it updates live on every device.</p>
+    <h3>Already have a connection code from a friend?</h3>
+    <form class="fr-form" data-form="code"><input name="code" data-k="code" placeholder="Paste connection code"><button class="btn">Connect</button></form>
+    <h3>Or set up your own (free, about 5 minutes)</h3>
+    <ol>
+      <li>Make a free project at <b>supabase.com</b>.</li>
+      <li>In the project open <b>SQL Editor → New query</b>, paste everything from <code>supabase-setup.sql</code> (in the Life Tracker folder) and click <b>Run</b>.</li>
+      <li>Open <b>Project Settings → API</b> and copy the <b>Project URL</b> and the <b>anon public</b> key below.</li>
+    </ol>
+    <form class="fr-form col" data-form="cfg">
+      <input name="url" data-k="url" placeholder="Project URL  (https://….supabase.co)" autocomplete="off">
+      <input name="key" data-k="key" placeholder="anon public key" autocomplete="off">
+      <div><button class="btn">Connect</button></div>
+    </form>
+    <p class="fr-muted" style="margin-top:12px">The anon key is meant to be public: the database's rules only let friends see each other's boards.</p>${msg}</div>`;
+}
+function frAuthHTML(msg) {
+  const up = F.mode === 'up';
+  return `<div class="fr-setup fr-card" style="max-width:400px"><h2>${up ? 'Create account' : 'Sign in'}</h2>
+    <form class="fr-form col" data-form="auth" style="margin-top:14px">
+      <input name="email" type="email" data-k="email" placeholder="Email" autocomplete="email">
+      <input name="pw" type="password" data-k="pw" placeholder="Password (6+ characters)" autocomplete="${up ? 'new-password' : 'current-password'}">
+      <div><button class="btn"${F.busy ? ' disabled' : ''}>${up ? 'Create account' : 'Sign in'}</button></div>
+    </form>
+    <p class="fr-muted" style="margin-top:12px">${up ? 'Have an account?' : 'New here?'} <button class="lnk" data-fa="mode" style="text-decoration:underline">${up ? 'Sign in' : 'Create an account'}</button></p>
+    ${msg}<p class="fr-muted" style="margin-top:16px"><button data-fa="disconnect" style="text-decoration:underline">Change connection</button></p></div>`;
+}
+function frSideHTML(msg) {
+  const me = F.me, row = (p, extra = '') => `<div class="fr-row${F.sel === p.id ? ' cur' : ''}" data-fa="open" data-id="${p.id}">
+    ${avatar(F.names[p.id])}<span class="nm">@${esc(F.names[p.id] || 'friend')}</span>${extra}</div>`;
+  return `<div class="fr-side fr-card">
+    <h3>You</h3>
+    <div class="fr-row${F.sel === me.id ? ' cur' : ''}" data-fa="open" data-id="${me.id}">${avatar(me.username)}<span class="nm">@${esc(me.username)}</span><span class="sm">my board</span></div>
+    <h3>Add a friend</h3>
+    <form class="fr-form" data-form="add"><input name="u" data-k="addf" placeholder="their username" autocomplete="off"><button class="btn">Add</button></form>${msg}
+    ${F.reqIn.length ? `<h3>Friend requests</h3>${F.reqIn.map(r => `<div class="fr-row" style="cursor:default">${avatar(F.names[r.id])}<span class="nm">@${esc(F.names[r.id] || '?')}</span>
+      <button class="btn" style="padding:4px 10px" data-fa="accept" data-fid="${r.fid}">Accept</button><button class="lnk sm" data-fa="unfriend" data-fid="${r.fid}">Decline</button></div>`).join('')}` : ''}
+    <h3>Friends</h3>
+    ${F.friends.length ? F.friends.map(f => row(f, `<button class="x" data-fa="unfriend" data-fid="${f.fid}" title="Remove friend">✕</button>`)).join('') : '<p class="fr-muted">No friends yet. Add someone by their username.</p>'}
+    ${F.reqOut.length ? `<h3>Waiting for them to accept</h3>${F.reqOut.map(r => `<div class="fr-row" style="cursor:default">${avatar(F.names[r.id])}<span class="nm">@${esc(F.names[r.id] || '?')}</span><button class="lnk sm" data-fa="unfriend" data-fid="${r.fid}">Cancel</button></div>`).join('')}` : ''}
+    <h3>Invite</h3>
+    <p class="fr-muted">Friends need the Life Tracker file and your connection code.</p>
+    <p style="margin:8px 0 0;display:flex;gap:8px"><button class="btn ghost" data-fa="copycode">Copy connection code</button><button class="btn ghost" data-fa="signout">Sign out</button></p>
+  </div>`;
+}
+function frSpaceHTML() {
+  const mine = F.sel === F.me.id, who = mine ? 'Your shared board' : `@${esc(F.names[F.sel] || 'friend')}'s board`;
+  const notes = F.items.filter(i => i.kind === 'note'), dates = F.items.filter(i => i.kind === 'date');
+  const tilt = id => ((Math.abs(hashN(id)) % 5) - 2) * 0.7;
+  const noteHTML = it => {
+    const d = it.data || {}, list = Array.isArray(d.items) ? d.items : [];
+    return `<div class="note fnote" style="--n:${okColor(d.color)};--tilt:${tilt(it.id)}deg" data-item="${it.id}">
+      <button class="fr-del" data-fa="del" title="Remove note">✕</button>
+      <div class="ntitle">${esc(d.title || '')}</div>
+      ${list.map((x, i) => `<div class="fr-ck${x.on ? ' on' : ''}" data-fa="tick" data-i="${i}"><span class="fr-box">${x.on ? CHECK : ''}</span>
+        <span class="fr-t">${esc(x.t)}</span><button class="fr-ix" data-fa="delsub" data-i="${i}" title="Remove item">✕</button></div>`).join('')}
+      <input class="fr-add" data-k="sub:${it.id}" placeholder="+ add item" maxlength="120">
+      <div class="fr-by">by ${esc(nameOf(it.author))}</div></div>`;
+  };
+  // month grid
+  const [y, m] = F.month.split('-').map(Number), first = new Date(y, m - 1, 1), T = dateKey();
+  const start = new Date(first); start.setDate(1 - first.getDay());
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = dateKey(d), out = d.getMonth() !== m - 1;
+    if (i >= 35 && out) break;
+    const chips = dates.filter(x => x.data?.date === k).map(x => `<div class="fr-chip" data-fa="noop" data-item="${x.id}" style="background:${okColor(x.data.color)}" title="${esc(x.data.title || '')} · by ${esc(nameOf(x.author))}">
+      <span>${esc(x.data.title || '')}</span><button data-fa="del" title="Remove">✕</button></div>`).join('');
+    cells += `<div class="fr-day${out ? ' out' : ''}${k === T ? ' today' : ''}" data-fa="day" data-d="${k}"><span class="n">${d.getDate()}</span>${chips}</div>`;
+  }
+  return `<div class="fr-main"><h2>${who}</h2>
+    <p class="fr-sub">${mine ? 'Your friends can add, check off and remove notes and dates here.' : 'You can add, check off and remove notes and dates here.'} Changes show up live.</p>
+    <div class="fr-notes">${notes.map(noteHTML).join('')}
+      <div class="fr-newnote"><input class="fr-new" data-k="newnote" placeholder="+ New sticky note…" maxlength="80">
+        <div class="sw">${STICKY.slice(0, 6).map(c => `<button data-fa="color" data-c="${c}" class="${c === F.newColor ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
+    </div>
+    <div class="fr-cal"><div class="hd"><button data-fa="mon" data-d="-1">‹</button>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}<button data-fa="mon" data-d="1">›</button></div>
+      <div class="fr-grid">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('')}${cells}</div>
+      <p class="fr-muted" style="font-family:-apple-system,'Segoe UI',sans-serif;margin-top:10px">Click a day to add a date.</p></div>
+  </div>`;
+}
+
+// ---- Friends page actions ----
+const friendsEl = $('friends');
+const itemById = id => F.items.find(i => i.id === id);
+friendsEl.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, v = n => (f.elements[n]?.value || '').trim();
+  const kind = f.dataset.form;
+  if (kind === 'cfg' || kind === 'code') {
+    let cfg;
+    if (kind === 'code') { try { cfg = JSON.parse(atob(v('code'))); } catch { return frSay('That connection code doesn’t look right.'); } }
+    else cfg = { url: v('url'), key: v('key') };
+    if (!/^https:\/\/[\w.-]+$/.test((cfg.url || '').replace(/\/$/, '')) || !cfg.key) return frSay('Enter the Project URL (https://….supabase.co) and the anon key.');
+    cfg.url = cfg.url.replace(/\/$/, '');
+    F.cfg = cfg; localStorage.setItem(CLOUDKEY, JSON.stringify(cfg)); F.msg = '';
+    rf(); return cloudInit();
+  }
+  if (kind === 'auth') {
+    const email = v('email'), pw = f.elements.pw.value;
+    if (!email || pw.length < 6) return frSay('Enter your email and a password of at least 6 characters.');
+    F.busy = true; frSay('');
+    const r = F.mode === 'up' ? await F.sb.auth.signUp({ email, password: pw }) : await F.sb.auth.signInWithPassword({ email, password: pw });
+    F.busy = false;
+    if (r.error) return frSay(r.error.message);
+    if (F.mode === 'up' && !r.data.session) { F.mode = 'in'; return frSay('Check your email and click the confirmation link, then sign in here.'); }
+    return;
+  }
+  if (kind === 'name') {
+    const u = v('u').toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(u)) return frSay('Use 3–20 letters, numbers or _.');
+    const { error } = await F.sb.from('profiles').insert({ id: F.user.id, username: u });
+    if (error) return frSay(error.code === '23505' ? 'That username is taken.' : error.message);
+    F.msg = ''; return onAuth((await F.sb.auth.getSession()).data.session);
+  }
+  if (kind === 'add') {
+    const u = v('u').toLowerCase().replace(/^@/, ''); if (!u) return;
+    if (u === F.me.username) return frSay('That’s you!');
+    const { data: p } = await F.sb.from('profiles').select('id,username').eq('username', u).maybeSingle();
+    if (!p) return frSay(`No one called @${u} yet.`);
+    F.names[p.id] = p.username;
+    if (F.friends.some(x => x.id === p.id)) return frSay(`You and @${u} are already friends.`);
+    const inc = F.reqIn.find(x => x.id === p.id);
+    if (inc) return frRun(F.sb.rpc('accept_friend', { fid: inc.fid }), loadFriends);
+    if (F.reqOut.some(x => x.id === p.id)) return frSay(`Request already sent to @${u}.`);
+    await frRun(F.sb.from('friendships').insert({ requester: F.me.id, addressee: p.id }), loadFriends);
+    if (!F.msg) frSay(`Friend request sent to @${u}.`);
+  }
+});
+friendsEl.addEventListener('keydown', async e => {
+  if (e.key !== 'Enter') return;
+  const k = e.target.dataset.k || '', text = e.target.value.trim();
+  if (k === 'newnote' && text) {
+    e.target.value = '';
+    return frRun(F.sb.from('shared_items').insert({ owner: F.sel, author: F.me.id, kind: 'note', data: { title: text.slice(0, 80), color: F.newColor, items: [] } }));
+  }
+  if (k.startsWith('sub:') && text) {
+    const it = itemById(k.slice(4)); if (!it) return;
+    e.target.value = '';
+    const items = [...(it.data.items || []), { t: text.slice(0, 120), on: false }];
+    return frRun(F.sb.from('shared_items').update({ data: { ...it.data, items } }).eq('id', it.id));
+  }
+});
+friendsEl.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fa]'); if (!b) return;
+  const a = b.dataset.fa, holder = b.closest('[data-item]'), it = holder && itemById(holder.dataset.item);
+  if (a === 'noop') return;
+  if (a === 'mode') { F.mode = F.mode === 'up' ? 'in' : 'up'; return frSay(''); }
+  if (a === 'disconnect') {
+    if (!confirm('Forget this Friends connection on this device?')) return;
+    if (F.sb) await F.sb.auth.signOut().catch(() => {});
+    localStorage.removeItem(CLOUDKEY); Object.assign(F, { cfg: null, sb: null, user: null, me: null, friends: [], reqIn: [], reqOut: [], items: [], sel: null, msg: '' });
+    return rf();
+  }
+  if (a === 'signout') { await F.sb.auth.signOut(); F.sel = null; return; }
+  if (a === 'copycode') {
+    const code = btoa(JSON.stringify(F.cfg));
+    try { await navigator.clipboard.writeText(code); frSay('Connection code copied. Send it to your friend with the Life Tracker file.'); }
+    catch { prompt('Copy this connection code:', code); }
+    return;
+  }
+  if (a === 'open') { if (e.target.closest('.x')) return; F.sel = b.dataset.id; F.items = []; rf(); return loadItems(); }
+  if (a === 'accept') return frRun(F.sb.rpc('accept_friend', { fid: +b.dataset.fid }), loadFriends);
+  if (a === 'unfriend') {
+    const f = [...F.friends, ...F.reqIn, ...F.reqOut].find(x => x.fid === +b.dataset.fid);
+    if (F.friends.includes(f) && !confirm(`Remove @${F.names[f.id]} as a friend?`)) return;
+    return frRun(F.sb.from('friendships').delete().eq('id', +b.dataset.fid), loadFriends);
+  }
+  if (a === 'color') { F.newColor = b.dataset.c; return rf(); }
+  if (a === 'mon') {
+    const [y, m] = F.month.split('-').map(Number), d = new Date(y, m - 1 + +b.dataset.d, 1);
+    F.month = dateKey(d).slice(0, 7); return rf();
+  }
+  if (a === 'day') {
+    const k = b.dataset.d, title = prompt(`Add to ${keyDate(k).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}:`);
+    if (!title || !title.trim()) return;
+    return frRun(F.sb.from('shared_items').insert({ owner: F.sel, author: F.me.id, kind: 'date', data: { date: k, title: title.trim().slice(0, 80), color: F.newColor } }));
+  }
+  if (!it) return;
+  if (a === 'del') {
+    if (!confirm(`Remove "${it.data.title || 'this'}"?`)) return;
+    return frRun(F.sb.from('shared_items').delete().eq('id', it.id));
+  }
+  if (a === 'tick' || a === 'delsub') {
+    if (a === 'tick' && e.target.closest('.fr-ix')) return;
+    const items = (it.data.items || []).map(x => ({ ...x })), i = +b.dataset.i;
+    if (!items[i]) return;
+    if (a === 'tick') { items[i].on = !items[i].on; if (items[i].on) markDone(null); }
+    else items.splice(i, 1);
+    return frRun(F.sb.from('shared_items').update({ data: { ...it.data, items } }).eq('id', it.id));
+  }
+});
+if (F.cfg) cloudInit();
+
+// Use the hand-drawn logo as the browser tab icon
+(() => {
+  const l = document.createElement('link'); l.rel = 'icon';
+  l.href = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString($('logo')));
+  document.head.appendChild(l);
+})();
+
+render();
+</script>
+</body>
+</html>
