@@ -363,6 +363,41 @@
   #noteTray .hint { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 12px; color: var(--mut); pointer-events: none; }
   .ghostnote { position: fixed !important; pointer-events: none; z-index: 99999 !important; }
 
+  /* Friends: who added a note (bottom-left), the "you're on a friend's board" bar, and the open-board tiles */
+  .note .addedby { margin-top: 10px; font-size: 18px; color: rgba(0,0,0,.55); text-align: left; }
+  #viewBar { display: none; align-items: center; gap: 10px; padding: 8px 16px; background: #fff7d6; border-bottom: 1px solid #f0e2a8; font-size: 13px; flex-wrap: wrap; }
+  #viewBar .av { width: 24px; height: 24px; font-size: 11px; }
+  #viewBar button { padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,.7); }
+  #viewBar button.on { background: #1f1f1f; color: #fff; }
+  #viewBar .hint { color: #8a7a3d; }
+  #viewBar .back { margin-left: auto; font-weight: 600; background: #1f1f1f; color: #fff; }
+  .fr-opens { display: flex; gap: 20px; flex-wrap: wrap; }
+  .fr-open { width: 250px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; text-align: left;
+    display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 12px rgba(0,0,0,.05); transition: transform .15s, box-shadow .15s; }
+  .fr-open:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -8px rgba(0,0,0,.18); }
+  .fr-open b { font-family: "Caveat", "Patrick Hand", cursive; font-size: 30px; line-height: 1.05; margin-top: 10px; }
+  .fr-open span:not(.art) { color: var(--mut); font-size: 13px; }
+  .fr-open .art { display: flex; gap: 8px; height: 64px; align-items: center; }
+  .fr-open .art i { width: 52px; height: 52px; background: var(--n); transform: rotate(var(--r)); box-shadow: 0 6px 8px -6px rgba(0,0,0,.3); }
+  .fr-open .art.cal { display: grid; grid-template-columns: repeat(7, 22px); gap: 4px; height: auto; }
+  .fr-open .art.cal em { height: 22px; border: 1px solid #e6d9c3; border-radius: 3px; background: #fffdf8; }
+  .fr-open .art.cal em.hit { background: #ffd6a5; }
+
+  /* Trash can: shows while you drag a sticky note; drop the note in to delete it */
+  #trash { position: absolute; right: 28px; bottom: 28px; z-index: 45; width: 64px; height: 76px; display: none;
+    opacity: 0; transform: translateY(16px) scale(.9); transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.25,1.3); pointer-events: none; }
+  #trash.show { display: block; opacity: 1; transform: none; }
+  #trash.hot { transform: scale(1.18); }
+  #trash svg { width: 100%; height: 100%; overflow: visible; }
+  #trash .lid { transform-origin: 8px 14px; transition: transform .2s; }
+  #trash.hot .lid { transform: rotate(-28deg) translateY(-3px); }
+  #trash.no { filter: grayscale(1); opacity: .45; }
+  .note.trashing { opacity: .55; }
+  /* little message at the bottom instead of pop-up windows */
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: #1f1f1f; color: #fff; padding: 9px 16px;
+    border-radius: 10px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .25s; z-index: 100000; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+
   /* keep the drawing layer inside its page, so the tool dock above it stays clickable */
   #board, #cal { isolation: isolate; }
   .calpage > .inklayer { width: 100%; height: 100%; }
@@ -546,6 +581,7 @@
       <button class="txt" id="tidyBtn">Tidy</button>
       <button class="txt" id="fitBtn">Fit</button>
     </div>
+    <div id="viewBar"></div>
     <div id="view">
       <div id="world"><svg id="edges"></svg><div id="nodes"></div></div>
       <div class="scale" id="scale"></div>
@@ -555,6 +591,10 @@
     <div id="cal"></div>
     <div id="friends"></div>
     <div id="trayWrap"><div id="noteTray"></div></div>
+    <div id="trash" title="Drop a sticky note here to delete it"><svg viewBox="0 0 64 76" fill="none" stroke="#3a3a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <g class="lid"><path d="M6 16Q32 10 58 16"/><path d="M24 12Q25 5 32 5Q39 5 40 12"/></g>
+      <path d="M10 22L14 70Q15 73 19 73H45Q49 73 50 70L54 22Z" fill="#f4f4f2"/>
+      <path d="M23 32L24 62M32 32V62M41 32L40 62"/></svg></div>
     <div id="inkWrap"><div id="inkDock"></div></div>
   </main>
 </div>
@@ -582,8 +622,19 @@ const COLORS = [DEFAULT_COLOR, '#d9534f', '#e8913a', '#c9a200', '#3f9a5b', '#2a9
 const $ = id => document.getElementById(id);
 const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
 const snap = v => Math.round(v / GRID) * GRID;
+// a short message at the bottom of the screen (instead of pop-up windows)
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('on'), 3200);
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const mk = (title, x = 0, y = 0) => ({ id: uid(), title, done: false, children: [], link: null, collapsed: false, x, y });
+// AUTHOR: the signed-in Friends account; everything you add is stamped with it (au) so friends can't remove it
+var AUTHOR = null, VIEW = null, MYS = null;   // VIEW: the friend whose Board/Calendar you're using; MYS: your own state meanwhile
+const mk = (title, x = 0, y = 0) => ({ id: uid(), title, done: false, children: [], link: null, collapsed: false, x, y, ...(AUTHOR ? { au: AUTHOR } : {}) });
+// On your own board you can remove anything; on a friend's board only what you added
+const canRemove = x => !VIEW || !!(x && x.au && x.au === AUTHOR);
 
 // ---------- Dates ----------
 const pad = n => String(n).padStart(2, '0');
@@ -609,11 +660,13 @@ function seed() {
   add(goals, 'Relationships');
   layout(goals);
   const gid = uid(), T = dateKey();
-  return {
+  const s = {
     v: 2, hubTitle: 'My Life', scale: 'day', open: {}, hubView: null, current: HUB, trail: [HUB], log: [],
     trees: { [gid]: { id: gid, root: goals, view: null } },
     goals: { [T.slice(0, 4)]: [mk('Read 12 books')], [T.slice(0, 7)]: [mk('Work out 12 times')], [T]: [mk('Drink 8 glasses of water'), mk('Read 10 pages')] },
   };
+  s.starter = Object.values(s.goals).flat().map(n => n.id);   // example notes, dropped if your account already has notes online
+  return s;
 }
 function load() {
   try {
@@ -629,6 +682,8 @@ function load() {
   } catch { return null; }
 }
 function persist() {   // returns false if the browser's storage is full
+  if (typeof scheduleSync === 'function') scheduleSync();      // send changes to Friends (when signed in)
+  if (VIEW) return true;                                       // on a friend's board: theirs is saved online, not here
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; }
 }
 function commit() { syncDone(); persist(); render(); }
@@ -822,7 +877,7 @@ function renderChrome() {
   if (isBoard()) $('trayWrap').style.top = $('board').offsetTop + 'px';
   $('themeBtn').style.display = isInk() ? '' : 'none';
   if (!isInk()) $('themePanel').classList.remove('open');
-  renderDock();
+  renderDock(); renderViewBar();
   $('scale').style.display = isHub() ? '' : 'none';
   $('scale').innerHTML = [...SCALES].map(s => `<button data-s="${s}" class="${s === S.scale ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('');
 
@@ -830,7 +885,7 @@ function renderChrome() {
   const side = id => id === BOARD ? `${openNotes} open` : id === CAL ? ''
     : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : pct(treeStats(id)) + '%';
   const ids = [BOARD, CAL, FRIENDS, HUB, ...Object.keys(S.trees)];
-  $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current ? ' cur' : ''}" data-id="${id}">
+  $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
 
@@ -900,7 +955,7 @@ function renderBoard() {
     const end = done ? `Done ${shortDate(n.doneAt)}` : n.due ? `Target ${shortDate(n.due)}` : 'Set target';
     const items = n.children.length
       ? n.children.map(c => `<div class="item${isDone(c) ? ' on' : ''}${JUSTR === c.id ? ' just' : ''}" data-act="item" data-id="${c.id}">
-          <span class="box">${MARK}</span><span class="it"><span class="sx">${esc(c.title)}</span></span><button class="ix" data-act="idel" data-id="${c.id}">×</button></div>`).join('')
+          <span class="box">${MARK}</span><span class="it"><span class="sx">${esc(c.title)}</span></span>${canRemove(c) ? `<button class="ix" data-act="idel" data-id="${c.id}">×</button>` : ''}</div>`).join('')
       : `<div class="item${done ? ' on' : ''}${JUSTR === n.id ? ' just' : ''}" data-act="item" data-id="${n.id}"><span class="box">${MARK}</span><span class="it"><span class="sx">Done</span></span></div>`;
     const ed = EDIT === n.id;
     const writing = ed ? `<textarea class="ntext" data-id="${n.id}" placeholder="Write anything…">${esc(n.text || '')}</textarea>`
@@ -911,12 +966,13 @@ function renderBoard() {
     html += `<div class="note${done ? ' done' : ''}${ed ? ' editing' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}">
       <div class="dates"><span>Start ${shortDate(n.start || key)}</span>
         <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></div>
-      <button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>
+      ${canRemove(n) ? `<button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>` : ''}
       <div class="ntitle">${esc(n.title)}</div>
       <div class="items">${items}</div>
       ${done ? '<div class="clears">All done · moves to the Calendar tonight</div>'
              : '<input class="additem" placeholder="+ Add item" data-id="' + n.id + '">'}
       ${writing}${tools}
+      ${n.au && n.au !== (VIEW ? VIEW.id : AUTHOR) ? `<div class="addedby">– ${esc(F.names[n.au] || 'friend')}</div>` : ''}
       <svg class="nink${ed && EDMODE !== 'type' ? ' on' : ''}${EDMODE === 'erase' ? ' er' : ''}" data-id="${n.id}">${noteInk(n)}</svg>
       <div class="swatches">${STICKY.map(c => `<button data-act="sticky" data-id="${n.id}" data-c="${c}" class="${(n.sticky || STICKY[0]) === c ? 'on' : ''}" style="background:${c}" title="Note color"></button>`).join('')}</div>
     </div>`;
@@ -941,14 +997,14 @@ board.addEventListener('click', e => {
   const rec = NOTES[el.dataset.id]; if (!rec) return;
   switch (el.dataset.act) {
     case 'item': toggleNode(rec.n); break;
-    case 'idel': rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
+    case 'idel': if (!canRemove(rec.n)) return; rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
     case 'ndel':
-      if (!confirm(`Delete the note "${rec.n.title}"?`)) return;
+      if (!canRemove(rec.n)) return;
       rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
     case 'due': pickDue(rec.n, el); break;
     case 'sticky': rec.n.sticky = S.lastSticky = el.dataset.c; commit(); break;
     case 'nmode': EDMODE = el.dataset.m; commit(); if (EDMODE === 'type') focusNoteText(rec.n.id); break;
-    case 'nclear': if (rec.n.ink && rec.n.ink.length && confirm('Erase the drawing on this note?')) { delete rec.n.ink; commit(); } break;
+    case 'nclear': if ((rec.n.ink || []).some(canRemove)) { rec.n.ink = rec.n.ink.filter(s => !canRemove(s)); commit(); } break;
     case 'ndone': EDIT = null; commit(); break;
   }
 });
@@ -979,7 +1035,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && EDIT) { ED
 let ndraw = null;
 function noteErase(d, [x, y]) {
   const before = (d.n.ink || []).length;
-  d.n.ink = (d.n.ink || []).filter(s => !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 144));
+  d.n.ink = (d.n.ink || []).filter(s => !canRemove(s) || !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 144));
   if (d.n.ink.length !== before) d.svg.innerHTML = noteInk(d.n);
 }
 // a point in the note's own coordinates (accounts for the note's tilt, so ink lands exactly under the pen)
@@ -1007,7 +1063,7 @@ board.addEventListener('pointerdown', e => {
   const n = NOTES[svg.dataset.id].n, pt = notePt(svg, e);
   svg.setPointerCapture(e.pointerId);
   if (erase) { ndraw = { svg, n, erase: true }; return noteErase(ndraw, pt); }
-  const p = inkPrefs(), stroke = { t: INK_TOOLS[p.tool] ? p.tool : 'pen', c: p.color, pts: [pt] };
+  const p = inkPrefs(), stroke = { t: INK_TOOLS[p.tool] ? p.tool : 'pen', c: p.color, pts: [pt], ...(AUTHOR ? { au: AUTHOR } : {}) };
   const live = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   strokeAttrs(stroke).match(/[\w-]+="[^"]*"/g).forEach(a => { const [k, v] = a.split('='); live.setAttribute(k, v.slice(1, -1)); });
   live.setAttribute('d', pathD(stroke.pts)); svg.appendChild(live);
@@ -1062,7 +1118,7 @@ function pickDue(n, el) {
   dueInput.style.left = r.left + 'px'; dueInput.style.top = r.bottom + 'px';
   dueInput.value = n.due || dateKey();
   try { dueInput.showPicker(); }
-  catch { const v = prompt('Target date (YYYY-MM-DD):', dueInput.value); if (v) { n.due = v; commit(); } }
+  catch { dueInput.focus(); dueInput.click(); }
 }
 dueInput.addEventListener('change', () => { if (dueNote) { dueNote.due = dueInput.value || null; commit(); } });
 $('newNoteBtn').onclick = () => {
@@ -1139,12 +1195,37 @@ board.addEventListener('pointermove', e => {
   }
   ndrag.el.style.left = Math.max(0, ndrag.ox + dx) + 'px';     // follows the hand smoothly while lifted
   ndrag.el.style.top = Math.max(0, ndrag.oy + dy) + 'px';
+  // trash can: appears while dragging; lid opens when the note is over it
+  const t = $('trash'), over = overTrash(e);
+  t.classList.add('show'); t.classList.toggle('hot', over); t.classList.toggle('no', !canRemove(ndrag.n));
+  ndrag.el.classList.toggle('trashing', over && canRemove(ndrag.n));
 });
+function overTrash(e) {
+  const r = $('trash').getBoundingClientRect(), pad = 30;
+  return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad;
+}
+function hideTrash() { $('trash').classList.remove('show', 'hot', 'no'); }
 board.addEventListener('pointerup', e => {
   if (!ndrag) return;
   const { el, n, lifted, ox, oy, sx, sy } = ndrag; ndrag = null;
   e.ltNote = true;                                   // this click was on a note: don't close it
   if (!lifted) return openNote(n);                   // a click (not a drag) opens the note for writing / drawing
+  const inBin = overTrash(e), binned = inBin && canRemove(n);
+  hideTrash();
+  if (inBin && !binned) {                            // not yours to remove: it slides back where it was
+    toast('Only the person who added this note can remove it.');
+    el.style.transition = 'left .25s ease-out, top .25s ease-out, transform .35s ease';
+    el.style.left = ox + 'px'; el.style.top = oy + 'px';
+    el.classList.remove('dragging', 'trashing');
+    setTimeout(() => { el.style.transition = ''; }, 400);
+    return;
+  }
+  if (binned) {                                      // dropped in the trash: gone
+    const rec = NOTES[n.id];
+    if (rec) rec.arr.splice(rec.arr.indexOf(n), 1);
+    if (EDIT === n.id) EDIT = null;
+    return commit();
+  }
   n.bx = Math.max(0, snap(ox + e.clientX - sx));
   n.by = Math.max(0, snap(oy + e.clientY - sy));
   n.bz = S.zTop = (S.zTop || 1) + 1;                             // the note you just placed sits on top
@@ -1392,11 +1473,11 @@ photoInput.addEventListener('change', () => {
     if (!persist()) {                     // browser storage full: undo and explain
       S.theme[key] = before;
       if (photoFor === 'board') S.theme.board = beforeTheme; else S.theme.cal = beforeTheme;
-      alert('That photo is too big to save here. Try a smaller photo.');
+      toast('That photo is too big to save here. Try a smaller photo.');
     }
     commit(); renderThemePanel();
   };
-  img.onerror = () => { URL.revokeObjectURL(src); alert('That file could not be opened as a picture.'); };
+  img.onerror = () => { URL.revokeObjectURL(src); toast('That file could not be opened as a picture.'); };
   img.src = src;
 });
 const calThemeCustom = () => ({ paper: S.theme.calPaper || '#fffdf8', accent: S.theme.calAccent || '#c0392b' });
@@ -1480,8 +1561,9 @@ $('inkDock').addEventListener('click', e => {
   else if (b.dataset.ink) { p.color = b.dataset.ink; if (p.tool === 'none' || p.tool === 'eraser') p.tool = 'pen'; }
   else if (b.id === 'inkClear') {
     const key = inkKey();
-    if (!(S.ink && S.ink[key] && S.ink[key].length) || !confirm(isBoard() ? 'Erase all drawing on the board?' : 'Erase all drawing on this month?')) return;
-    delete S.ink[key]; return commit();
+    const mine = ((S.ink && S.ink[key]) || []).filter(canRemove);
+    if (!mine.length) return;
+    S.ink[key] = S.ink[key].filter(s => !canRemove(s)); return commit();
   }
   persist(); renderDock();
 });
@@ -1494,7 +1576,7 @@ let inkDraw = null;
 const inkPt = (svg, e) => { const r = svg.getBoundingClientRect(); return [+(e.clientX - r.left).toFixed(1), +(e.clientY - r.top).toFixed(1)]; };
 function eraseAt(svg, key, [x, y]) {
   const arr = (S.ink && S.ink[key]) || [];
-  const keep = arr.filter(s => !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 196));
+  const keep = arr.filter(s => !canRemove(s) || !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 196));
   if (keep.length !== arr.length) { S.ink[key] = keep; svg.innerHTML = inkInner(key); }
 }
 document.addEventListener('pointerdown', e => {
@@ -1505,7 +1587,7 @@ document.addEventListener('pointerdown', e => {
   const key = svg.dataset.key, pt = inkPt(svg, e);
   svg.setPointerCapture(e.pointerId);
   if (p.tool === 'eraser') { inkDraw = { svg, key, erase: true }; eraseAt(svg, key, pt); return; }
-  const stroke = { t: p.tool, c: p.color, pts: [pt] };
+  const stroke = { id: uid(), t: p.tool, c: p.color, pts: [pt], ...(AUTHOR ? { au: AUTHOR } : {}) };
   const live = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   svg.appendChild(live);
   live.setAttribute('d', pathD(stroke.pts));
@@ -1675,7 +1757,6 @@ nodesEl.addEventListener('click', e => {
     case 'open': openTree(v.link, true); break;
     case 'collapse': v.src.collapsed = !v.src.collapsed; tidy(); commit(); break;
     case 'del':
-      if (v.children.length && !confirm(`Delete "${v.title}" and everything under it?`)) return;
       v.parentArr.splice(v.parentArr.indexOf(v.src), 1); tidy(); commit();
       break;
     case 'color': {
@@ -1739,9 +1820,9 @@ $('crumbs').addEventListener('click', e => {
 });
 $('trees').addEventListener('click', e => {
   const item = e.target.closest('.tree-item'); if (!item) return;
+  if (VIEW) leaveFriendSpace();                    // the sidebar is always your own stuff
   const id = item.dataset.id;
   if (e.target.closest('.x')) {
-    if (!confirm(`Delete the tree "${treeName(id)}"? Goals linked to it will be unlinked.`)) return;
     delete S.trees[id];
     const unlink = n => { if (n.link === id) n.link = null; };
     Object.values(S.trees).forEach(t => walk(t.root, unlink));
@@ -1758,8 +1839,9 @@ function newTree(title) {
   return id;
 }
 $('newTreeBtn').onclick = () => {
-  const name = prompt('Tree name:'); if (!name || !name.trim()) return;
-  openTree(newTree(name.trim()), false);
+  const id = newTree('New tree');                   // named right on the card, no pop-up
+  openTree(id, false);
+  editTitle(S.trees[id].root.id);
 };
 
 let linkTarget = null;
@@ -1795,9 +1877,8 @@ $('importFile').onchange = async e => {
   try {
     const d = JSON.parse(await f.text());
     if (d.v !== 2 || !d.trees || !d.goals) throw 0;
-    if (!confirm('Replace your current tracker with this file?')) return;
     S = d; S.current = HUB; S.trail = [HUB]; commit();
-  } catch { alert('That file is not a Life Tracker export.'); }
+  } catch { toast('That file is not a Life Tracker export.'); }
   e.target.value = '';
 };
 window.addEventListener('resize', () => applyView());
@@ -1844,17 +1925,153 @@ async function cloudInit() {
 async function onAuth(session) {
   F.user = session?.user || null; F.me = null; F.needName = false;
   if (F.chan) { F.sb.removeChannel(F.chan); F.chan = null; }
-  if (!F.user) return rf();
+  if (!F.user) { AUTHOR = null; if (VIEW) { leaveFriendSpace(); render(); } return rf(); }
   const { data } = await F.sb.from('profiles').select('id,username').eq('id', F.user.id).maybeSingle();
   if (!data) { F.needName = true; return rf(); }
   F.me = data; F.names[data.id] = data.username; F.sel = F.sel || data.id;
+  AUTHOR = data.id;
+  try { MYBASE = JSON.parse(localStorage.getItem(BASEKEY + data.id)) || {}; } catch { MYBASE = {}; }
   F.chan = F.sb.channel('lt-live')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_items' }, () => soon(loadItems))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_items' }, () => scheduleSync(300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => soon(loadFriends))
     .subscribe();
-  await loadFriends(); await loadItems();
+  await loadFriends();
+  rf(); runSyncNow();
   await followInvite();
 }
+
+// ---- Sync: your Board notes and drawings live online, so friends can see and use them ----
+// Each sticky note and each drawing stroke is one row. A 3-way compare (yours / online / last synced)
+// means edits from both sides merge instead of overwriting each other.
+const BASEKEY = 'lifeTracker.synced.';
+let MYBASE = {}, syncTimer = null, syncing = false, syncAgain = false;
+const stable = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v)
+  ? Object.keys(v).sort().reduce((a, x) => { a[x] = v[x]; return a; }, {}) : v);
+function collectItems(st) {                       // id -> { kind, data } for every note and stroke
+  const m = new Map();
+  Object.keys(st.goals || {}).forEach(k => { if (/^\d{4}(-\d\d){0,2}$/.test(k)) (st.goals[k] || []).forEach(n => m.set(n.id, { kind: 'note', data: { ...n, day: k } })); });
+  Object.keys(st.ink || {}).forEach(sf => (st.ink[sf] || []).forEach(s => { if (!s.id) s.id = uid(); m.set(s.id, { kind: 'ink', data: { ...s, surface: sf } }); }));
+  return m;
+}
+function findLocal(st, lid) {
+  for (const k of Object.keys(st.goals || {})) { const i = (st.goals[k] || []).findIndex(n => n.id === lid); if (i >= 0) return { arr: st.goals[k], i, where: k }; }
+  for (const sf of Object.keys(st.ink || {})) { const i = (st.ink[sf] || []).findIndex(s => s.id === lid); if (i >= 0) return { arr: st.ink[sf], i, where: sf }; }
+  return null;
+}
+function dropLocal(st, lid) { const f = findLocal(st, lid); if (f) f.arr.splice(f.i, 1); }
+function putLocal(st, kind, data) {
+  const d = structuredClone(data), where = kind === 'note' ? d.day : d.surface;
+  delete d.day; delete d.surface;
+  const f = findLocal(st, d.id);
+  if (f && f.where === where) { f.arr[f.i] = d; return; }
+  if (f) f.arr.splice(f.i, 1);
+  const box = kind === 'note' ? (st.goals = st.goals || {}) : (st.ink = st.ink || {});
+  (box[where] = box[where] || []).push(d);
+}
+async function syncSpace(ctx) {                   // ctx: { owner, base, state } → true if this device's copy changed
+  const rows = [];                                // read in pages: the server hands back at most 1000 rows at a time
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await F.sb.from('shared_items').select('author,kind,lid,data').eq('owner', ctx.owner)
+      .in('kind', ['note', 'ink']).order('id').range(from, from + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  const remote = new Map();
+  rows.forEach(r => { if (r.lid && r.data && (r.kind === 'ink' || r.data.day)) remote.set(r.lid, r); });
+  if (ctx.state.starter) {                        // new device: drop untouched example notes if the account already has notes
+    if (remote.size) ctx.state.starter.forEach(id => { const f = findLocal(ctx.state, id), n = f && f.arr[f.i];
+      if (n && !n.done && !(n.children || []).length && !n.text && !(n.ink || []).length) dropLocal(ctx.state, id); });
+    delete ctx.state.starter;
+  }
+  const local = collectItems(ctx.state), base = ctx.base, ins = [], ups = [], dels = [];
+  let changed = false;
+  for (const lid of new Set([...local.keys(), ...remote.keys(), ...Object.keys(base)])) {
+    const L = local.get(lid), R = remote.get(lid), B = base[lid];
+    const lh = L && stable(L.data), rh = R && stable(R.data);
+    if (L && R) {
+      if (lh === rh) base[lid] = lh;
+      else if (lh === B) { putLocal(ctx.state, R.kind, R.data); base[lid] = rh; changed = true; }   // changed online only
+      else ups.push([lid, L, lh]);                                                                   // changed here: send it
+    } else if (L) {
+      if (B !== undefined && lh === B) { dropLocal(ctx.state, lid); delete base[lid]; changed = true; }  // removed online
+      else ins.push([lid, L, lh]);                                                                       // new here
+    } else if (R) {
+      if (B !== undefined) dels.push(lid);                                                     // removed here
+      else { putLocal(ctx.state, R.kind, R.data); base[lid] = rh; changed = true; }            // new online
+    } else delete base[lid];
+  }
+  const row = ([lid, L]) => ({ owner: ctx.owner, author: F.me.id, kind: L.kind, lid, data: L.data });
+  if (ins.length) {
+    const { error: e1 } = await F.sb.from('shared_items').insert(ins.map(row));
+    if (!e1) ins.forEach(([lid, , h]) => { base[lid] = h; });
+    else for (const x of ins) { const { error: e2 } = await F.sb.from('shared_items').insert(row(x)); if (!e2) base[x[0]] = x[2]; }
+  }
+  for (const [lid, L, h] of ups) {
+    const { error: e3 } = await F.sb.from('shared_items').update({ data: L.data }).eq('owner', ctx.owner).eq('lid', lid);
+    if (!e3) base[lid] = h;
+  }
+  if (dels.length) { await F.sb.from('shared_items').delete().eq('owner', ctx.owner).in('lid', dels); dels.forEach(l => { delete base[l]; }); }
+  await learnNames(ctx.state);
+  return changed;
+}
+async function learnNames(st) {                   // usernames for "added by @…"
+  const ids = new Set(), add = x => { if (x && x.au && !F.names[x.au]) ids.add(x.au); };
+  Object.values(st.goals || {}).forEach(a => (a || []).forEach(n => { add(n); (n.children || []).forEach(add); }));
+  if (!ids.size) return;
+  const { data } = await F.sb.from('profiles').select('id,username').in('id', [...ids]);
+  (data || []).forEach(p => { F.names[p.id] = p.username; });
+}
+function scheduleSync(delay = 800) {
+  if (!F.me || !F.sb) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(runSync, delay);
+}
+function runSyncNow() { clearTimeout(syncTimer); runSync(); }
+// don't pull changes in while you're mid-drag, mid-stroke or writing on a note
+const syncBusy = () => !!(inkDraw || ndraw || ndrag || pdrag || EDIT ||
+  (document.activeElement && document.activeElement.closest && document.activeElement.closest('#board, #cal') && document.activeElement.matches('input, textarea, [contenteditable="true"]')));
+async function runSync() {
+  if (!F.me || !F.sb) return;
+  if (syncing) { syncAgain = true; return; }
+  if (syncBusy()) return scheduleSync(1200);
+  syncing = true;
+  try {
+    const mineChanged = await syncSpace({ owner: F.me.id, base: MYBASE, state: VIEW ? MYS : S });
+    try { localStorage.setItem(BASEKEY + F.me.id, JSON.stringify(MYBASE)); } catch {}
+    if (mineChanged) { try { localStorage.setItem(KEY, JSON.stringify(VIEW ? MYS : S)); } catch {} if (!VIEW) render(); }
+    if (VIEW && await syncSpace(VIEW.ctx) && VIEW) render();
+    F.syncErr = '';
+  } catch (e) { F.syncErr = e.message || String(e); if (isFr()) rf(); }
+  syncing = false;
+  if (syncAgain) { syncAgain = false; scheduleSync(300); }
+}
+window.addEventListener('focus', () => scheduleSync(100));
+
+// ---- Using a friend's Board and Calendar ----
+function openFriendSpace(id, page) {
+  if (!VIEW) MYS = S;
+  const st = { ...MYS, goals: {}, ink: {}, log: [], trees: {}, open: {}, current: page, trail: [page],
+    calMonth: dateKey().slice(0, 7), calSel: null };
+  VIEW = { id, ctx: { owner: id, base: {}, state: st } };
+  S = st; EDIT = null;
+  render(); runSyncNow();
+}
+function leaveFriendSpace() { if (!VIEW) return; S = MYS; MYS = null; VIEW = null; EDIT = null; }
+function renderViewBar() {
+  const bar = $('viewBar');
+  if (!VIEW) { bar.style.display = 'none'; return; }
+  const name = F.names[VIEW.id] || 'friend';
+  bar.style.display = 'flex';
+  bar.innerHTML = `${avatar(name)}<span>You're on <b>@${esc(name)}'s ${isCal() ? 'Calendar' : 'Board'}</b></span>
+    <button class="${isBoard() ? 'on' : ''}" data-vb="${BOARD}">Board</button><button class="${isCal() ? 'on' : ''}" data-vb="${CAL}">Calendar</button>
+    <span class="hint">Add, check off, move and draw like it's yours. You can only remove what you added.</span>
+    <button class="back" data-vb="back">← Back to mine</button>`;
+}
+$('viewBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-vb]'); if (!b) return;
+  if (b.dataset.vb === 'back') { const pg = S.current; leaveFriendSpace(); return openTree(pg === CAL ? CAL : BOARD); }
+  S.current = b.dataset.vb; S.trail = [b.dataset.vb]; EDIT = null; commit();
+});
 
 // ---- Invite links: <site>#join=<connection code>&from=<username> ----
 const SITE = 'https://elyk1029.github.io/life-tracker/';     // where Life Tracker is hosted
@@ -1871,7 +2088,6 @@ function readInvite() {                           // runs once when the page ope
   let cfg;
   try { cfg = JSON.parse(atob(p.get('join'))); } catch { return false; }
   if (!cfg || !/^https:\/\/[\w.-]+$/.test(cfg.url || '') || !cfg.key) return false;
-  if (F.cfg && F.cfg.url !== cfg.url && !confirm('This invite uses a different Friends connection. Switch to it?')) return false;
   F.cfg = cfg; localStorage.setItem(CLOUDKEY, JSON.stringify(cfg));
   const from = (p.get('from') || '').toLowerCase();
   if (/^[a-z0-9_]{3,20}$/.test(from)) localStorage.setItem(INVKEY, from);
@@ -1909,22 +2125,11 @@ async function loadFriends() {
   F.friends = pick(r => r.status === 'accepted');
   F.reqIn = pick(r => r.status === 'pending' && r.addressee === me);
   F.reqOut = pick(r => r.status === 'pending' && r.requester === me);
-  if (F.sel !== me && !F.friends.some(f => f.id === F.sel)) { F.sel = me; loadItems(); }
+  if (F.sel !== me && !F.friends.some(f => f.id === F.sel)) F.sel = me;
+  if (VIEW && !F.friends.some(f => f.id === VIEW.id)) { leaveFriendSpace(); render(); }   // no longer friends
   rf();
 }
-async function loadItems() {
-  if (!F.me || !F.sel) return;
-  const { data, error } = await F.sb.from('shared_items').select('*').eq('owner', F.sel).order('created_at');
-  if (error) return frSay(error.message);
-  F.items = data || [];
-  const unknown = [...new Set(F.items.map(i => i.author))].filter(id => !F.names[id]);
-  if (unknown.length) {
-    const { data: ps } = await F.sb.from('profiles').select('id,username').in('id', unknown);
-    (ps || []).forEach(p => { F.names[p.id] = p.username; });
-  }
-  rf();
-}
-async function frRun(q, after = loadItems) {      // run a write, show any error, then refresh
+async function frRun(q, after = rf) {      // run a write, show any error, then refresh
   const { error } = await q;
   if (error) frSay(error.message); else F.msg = '';
   await after();
@@ -1996,46 +2201,21 @@ function frSideHTML(msg) {
   </div>`;
 }
 function frSpaceHTML() {
-  const mine = F.sel === F.me.id, who = mine ? 'Your shared board' : `@${esc(F.names[F.sel] || 'friend')}'s board`;
-  const notes = F.items.filter(i => i.kind === 'note'), dates = F.items.filter(i => i.kind === 'date');
-  const tilt = id => ((Math.abs(hashN(id)) % 5) - 2) * 0.7;
-  const noteHTML = it => {
-    const d = it.data || {}, list = Array.isArray(d.items) ? d.items : [];
-    return `<div class="note fnote" style="--n:${okColor(d.color)};--tilt:${tilt(it.id)}deg" data-item="${it.id}">
-      <button class="fr-del" data-fa="del" title="Remove note">✕</button>
-      <div class="ntitle">${esc(d.title || '')}</div>
-      ${list.map((x, i) => `<div class="fr-ck${x.on ? ' on' : ''}" data-fa="tick" data-i="${i}"><span class="fr-box">${x.on ? CHECK : ''}</span>
-        <span class="fr-t">${esc(x.t)}</span><button class="fr-ix" data-fa="delsub" data-i="${i}" title="Remove item">✕</button></div>`).join('')}
-      <input class="fr-add" data-k="sub:${it.id}" placeholder="+ add item" maxlength="120">
-      <div class="fr-by">by ${esc(nameOf(it.author))}</div></div>`;
-  };
-  // month grid
-  const [y, m] = F.month.split('-').map(Number), first = new Date(y, m - 1, 1), T = dateKey();
-  const start = new Date(first); start.setDate(1 - first.getDay());
-  let cells = '';
-  for (let i = 0; i < 42; i++) {
-    const d = new Date(start); d.setDate(start.getDate() + i);
-    const k = dateKey(d), out = d.getMonth() !== m - 1;
-    if (i >= 35 && out) break;
-    const chips = dates.filter(x => x.data?.date === k).map(x => `<div class="fr-chip" data-fa="noop" data-item="${x.id}" style="background:${okColor(x.data.color)}" title="${esc(x.data.title || '')} · by ${esc(nameOf(x.author))}">
-      <span>${esc(x.data.title || '')}</span><button data-fa="del" title="Remove">✕</button></div>`).join('');
-    cells += `<div class="fr-day${out ? ' out' : ''}${k === T ? ' today' : ''}" data-fa="day" data-d="${k}"><span class="n">${d.getDate()}</span>${chips}</div>`;
-  }
-  return `<div class="fr-main"><h2>${who}</h2>
-    <p class="fr-sub">${mine ? 'Your friends can add, check off and remove notes and dates here.' : 'You can add, check off and remove notes and dates here.'} Changes show up live.</p>
-    <div class="fr-notes">${notes.map(noteHTML).join('')}
-      <div class="fr-newnote"><input class="fr-new" data-k="newnote" placeholder="+ New sticky note…" maxlength="80">
-        <div class="sw">${STICKY.slice(0, 6).map(c => `<button data-fa="color" data-c="${c}" class="${c === F.newColor ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div></div>
-    </div>
-    <div class="fr-cal"><div class="hd"><button data-fa="mon" data-d="-1">‹</button>${first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}<button data-fa="mon" data-d="1">›</button></div>
-      <div class="fr-grid">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('')}${cells}</div>
-      <p class="fr-muted" style="font-family:-apple-system,'Segoe UI',sans-serif;margin-top:10px">Click a day to add a date.</p></div>
+  const mine = F.sel === F.me.id, name = esc(F.names[F.sel] || 'friend');
+  const tile = (act, title, sub, art) => `<button class="fr-open" data-fa="${act}">${art}<b>${title}</b><span>${sub}</span></button>`;
+  const noteArt = `<span class="art"><i style="--n:#fff3a8;--r:-4deg"></i><i style="--n:#ffc8dd;--r:3deg"></i><i style="--n:#bde0fe;--r:-1deg"></i></span>`;
+  const calArt = `<span class="art cal">${Array.from({ length: 14 }, (_, i) => `<em${i === 9 ? ' class="hit"' : ''}></em>`).join('')}</span>`;
+  const status = F.syncErr ? `<p class="fr-msg">Sync problem: ${esc(F.syncErr)}</p>` : '';
+  return `<div class="fr-main"><h2>${mine ? 'Your Board &amp; Calendar' : '@' + name}</h2>
+    <p class="fr-sub">${mine
+      ? 'Your sticky-note Board and Calendar sync with your friends automatically. Anything they add shows up on yours with their name on it. On your own board you can remove anything.'
+      : `Use @${name}'s Board and Calendar just like your own: add sticky notes, check things off, move notes, type and draw. You can only remove what you added.`}</p>
+    <div class="fr-opens">${tile(mine ? 'myboard' : 'fboard', mine ? 'My Board' : `@${name}'s Board`, 'Sticky notes', noteArt)}
+      ${tile(mine ? 'mycal' : 'fcal', mine ? 'My Calendar' : `@${name}'s Calendar`, 'Finished notes &amp; drawings', calArt)}</div>${status}
   </div>`;
 }
-
 // ---- Friends page actions ----
 const friendsEl = $('friends');
-const itemById = id => F.items.find(i => i.id === id);
 friendsEl.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, v = n => (f.elements[n]?.value || '').trim();
@@ -2080,73 +2260,35 @@ friendsEl.addEventListener('submit', async e => {
     if (!F.msg) frSay(`Friend request sent to @${u}.`);
   }
 });
-friendsEl.addEventListener('keydown', async e => {
-  if (e.key !== 'Enter') return;
-  const k = e.target.dataset.k || '', text = e.target.value.trim();
-  if (k === 'newnote' && text) {
-    e.target.value = '';
-    return frRun(F.sb.from('shared_items').insert({ owner: F.sel, author: F.me.id, kind: 'note', data: { title: text.slice(0, 80), color: F.newColor, items: [] } }));
-  }
-  if (k.startsWith('sub:') && text) {
-    const it = itemById(k.slice(4)); if (!it) return;
-    e.target.value = '';
-    const items = [...(it.data.items || []), { t: text.slice(0, 120), on: false }];
-    return frRun(F.sb.from('shared_items').update({ data: { ...it.data, items } }).eq('id', it.id));
-  }
-});
 friendsEl.addEventListener('click', async e => {
   const b = e.target.closest('[data-fa]'); if (!b) return;
-  const a = b.dataset.fa, holder = b.closest('[data-item]'), it = holder && itemById(holder.dataset.item);
+  const a = b.dataset.fa;
   if (a === 'noop') return;
   if (a === 'mode') { F.mode = F.mode === 'up' ? 'in' : 'up'; return frSay(''); }
   if (a === 'disconnect') {
-    if (!confirm('Forget this Friends connection on this device?')) return;
     if (F.sb) await F.sb.auth.signOut().catch(() => {});
     localStorage.removeItem(CLOUDKEY); Object.assign(F, { cfg: null, sb: null, user: null, me: null, friends: [], reqIn: [], reqOut: [], items: [], sel: null, msg: '' });
     return rf();
   }
-  if (a === 'signout') { await F.sb.auth.signOut(); F.sel = null; return; }
+  if (a === 'signout') { if (VIEW) { leaveFriendSpace(); render(); } await F.sb.auth.signOut(); F.sel = null; return; }
   if (a === 'invite') {
     const link = inviteLink();
     try { await navigator.clipboard.writeText(link); frSay('Invite link copied. Send it to a friend; when they join, their request shows up here.'); }
-    catch { prompt('Copy this invite link:', link); }
+    catch { frSay('Copy this invite link: ' + link); }
     return;
   }
   if (a === 'copycode') {
     const code = btoa(JSON.stringify(F.cfg));
     try { await navigator.clipboard.writeText(code); frSay('Connection code copied. Send it to your friend with the Life Tracker file.'); }
-    catch { prompt('Copy this connection code:', code); }
+    catch { frSay('Copy this connection code: ' + code); }
     return;
   }
-  if (a === 'open') { if (e.target.closest('.x')) return; F.sel = b.dataset.id; F.items = []; rf(); return loadItems(); }
+  if (a === 'open') { if (e.target.closest('.x')) return; F.sel = b.dataset.id; return rf(); }
+  if (a === 'fboard' || a === 'fcal') return openFriendSpace(F.sel, a === 'fcal' ? CAL : BOARD);
+  if (a === 'myboard' || a === 'mycal') return openTree(a === 'mycal' ? CAL : BOARD);
   if (a === 'accept') return frRun(F.sb.rpc('accept_friend', { fid: +b.dataset.fid }), loadFriends);
   if (a === 'unfriend') {
-    const f = [...F.friends, ...F.reqIn, ...F.reqOut].find(x => x.fid === +b.dataset.fid);
-    if (F.friends.includes(f) && !confirm(`Remove @${F.names[f.id]} as a friend?`)) return;
     return frRun(F.sb.from('friendships').delete().eq('id', +b.dataset.fid), loadFriends);
-  }
-  if (a === 'color') { F.newColor = b.dataset.c; return rf(); }
-  if (a === 'mon') {
-    const [y, m] = F.month.split('-').map(Number), d = new Date(y, m - 1 + +b.dataset.d, 1);
-    F.month = dateKey(d).slice(0, 7); return rf();
-  }
-  if (a === 'day') {
-    const k = b.dataset.d, title = prompt(`Add to ${keyDate(k).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}:`);
-    if (!title || !title.trim()) return;
-    return frRun(F.sb.from('shared_items').insert({ owner: F.sel, author: F.me.id, kind: 'date', data: { date: k, title: title.trim().slice(0, 80), color: F.newColor } }));
-  }
-  if (!it) return;
-  if (a === 'del') {
-    if (!confirm(`Remove "${it.data.title || 'this'}"?`)) return;
-    return frRun(F.sb.from('shared_items').delete().eq('id', it.id));
-  }
-  if (a === 'tick' || a === 'delsub') {
-    if (a === 'tick' && e.target.closest('.fr-ix')) return;
-    const items = (it.data.items || []).map(x => ({ ...x })), i = +b.dataset.i;
-    if (!items[i]) return;
-    if (a === 'tick') { items[i].on = !items[i].on; if (items[i].on) markDone(null); }
-    else items.splice(i, 1);
-    return frRun(F.sb.from('shared_items').update({ data: { ...it.data, items } }).eq('id', it.id));
   }
 });
 if (readInvite()) { S.current = FRIENDS; S.trail = [FRIENDS]; }   // opened from an invite link: go straight to Friends
