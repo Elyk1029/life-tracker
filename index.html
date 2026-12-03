@@ -1805,8 +1805,11 @@ window.addEventListener('resize', () => applyView());
 // ---------- Friends: shared sticky notes and dates that sync through Supabase ----------
 // Each person has a shared board. They and their accepted friends can add, check off and remove notes and dates on it.
 const CLOUDKEY = 'lifeTracker.cloud';
+// Built-in connection, so everyone who opens Life Tracker goes straight to sign in.
+// The publishable key is meant to live in apps; the database rules (supabase-setup.sql) are what protect the data.
+const DEFAULT_CLOUD = { url: 'https://rixfvtbtdybsdotxrwlu.supabase.co', key: 'sb_publishable_N6pEl4wlbPBZGQ5shLvpxA_32bCzJsY' };
 const F = {
-  cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUDKEY)); } catch { return null; } })(),
+  cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUDKEY)) || DEFAULT_CLOUD; } catch { return DEFAULT_CLOUD; } })(),
   sb: null, user: null, me: null, needName: false, mode: 'in', busy: false, msg: '',
   names: {}, friends: [], reqIn: [], reqOut: [], sel: null, items: [], month: dateKey().slice(0, 7),
   newColor: '#fff3a8', chan: null,
@@ -1971,7 +1974,7 @@ function frAuthHTML(msg) {
       <div><button class="btn"${F.busy ? ' disabled' : ''}>${up ? 'Create account' : 'Sign in'}</button></div>
     </form>
     <p class="fr-muted" style="margin-top:12px">${up ? 'Have an account?' : 'New here?'} <button class="lnk" data-fa="mode" style="text-decoration:underline">${up ? 'Sign in' : 'Create an account'}</button></p>
-    ${msg}<p class="fr-muted" style="margin-top:16px"><button data-fa="disconnect" style="text-decoration:underline">Change connection</button></p></div>`;
+    ${msg}</div>`;
 }
 function frSideHTML(msg) {
   const me = F.me, row = (p, extra = '') => `<div class="fr-row${F.sel === p.id ? ' cur' : ''}" data-fa="open" data-id="${p.id}">
