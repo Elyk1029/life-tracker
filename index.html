@@ -1850,6 +1850,44 @@ async function onAuth(session) {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => soon(loadFriends))
     .subscribe();
   await loadFriends(); await loadItems();
+  await followInvite();
+}
+
+// ---- Invite links: <site>#join=<connection code>&from=<username> ----
+const SITE = 'https://elyk1029.github.io/life-tracker/';     // where Life Tracker is hosted
+const INVKEY = 'lifeTracker.invitedBy';
+function inviteLink() {
+  const here = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    ? location.origin + location.pathname : SITE;
+  return `${here}#join=${encodeURIComponent(btoa(JSON.stringify(F.cfg)))}&from=${encodeURIComponent(F.me.username)}`;
+}
+function readInvite() {                           // runs once when the page opens
+  if (!location.hash.startsWith('#join=')) return false;
+  const p = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);   // tidy the address bar
+  let cfg;
+  try { cfg = JSON.parse(atob(p.get('join'))); } catch { return false; }
+  if (!cfg || !/^https:\/\/[\w.-]+$/.test(cfg.url || '') || !cfg.key) return false;
+  if (F.cfg && F.cfg.url !== cfg.url && !confirm('This invite uses a different Friends connection. Switch to it?')) return false;
+  F.cfg = cfg; localStorage.setItem(CLOUDKEY, JSON.stringify(cfg));
+  const from = (p.get('from') || '').toLowerCase();
+  if (/^[a-z0-9_]{3,20}$/.test(from)) localStorage.setItem(INVKEY, from);
+  if (!F.user) F.mode = 'up';                     // new here: show "Create account" first
+  return true;
+}
+async function followInvite() {                   // once signed in with a username, send the inviter a friend request
+  const from = localStorage.getItem(INVKEY);
+  if (!from || !F.me) return;
+  localStorage.removeItem(INVKEY);
+  if (from === F.me.username) return;
+  const { data: p } = await F.sb.from('profiles').select('id,username').eq('username', from).maybeSingle();
+  if (!p) return;
+  F.names[p.id] = p.username;
+  if (F.friends.some(x => x.id === p.id) || F.reqOut.some(x => x.id === p.id)) return;
+  const inc = F.reqIn.find(x => x.id === p.id);
+  if (inc) return frRun(F.sb.rpc('accept_friend', { fid: inc.fid }), loadFriends);
+  await frRun(F.sb.from('friendships').insert({ requester: F.me.id, addressee: p.id }), loadFriends);
+  if (!F.msg) frSay(`Friend request sent to @${from}. You'll see their board once they accept.`);
 }
 const timers = {};
 function soon(fn) { clearTimeout(timers[fn.name]); timers[fn.name] = setTimeout(fn, 150); }
@@ -1949,8 +1987,9 @@ function frSideHTML(msg) {
     ${F.friends.length ? F.friends.map(f => row(f, `<button class="x" data-fa="unfriend" data-fid="${f.fid}" title="Remove friend">✕</button>`)).join('') : '<p class="fr-muted">No friends yet. Add someone by their username.</p>'}
     ${F.reqOut.length ? `<h3>Waiting for them to accept</h3>${F.reqOut.map(r => `<div class="fr-row" style="cursor:default">${avatar(F.names[r.id])}<span class="nm">@${esc(F.names[r.id] || '?')}</span><button class="lnk sm" data-fa="unfriend" data-fid="${r.fid}">Cancel</button></div>`).join('')}` : ''}
     <h3>Invite</h3>
-    <p class="fr-muted">Friends need the Life Tracker file and your connection code.</p>
-    <p style="margin:8px 0 0;display:flex;gap:8px"><button class="btn ghost" data-fa="copycode">Copy connection code</button><button class="btn ghost" data-fa="signout">Sign out</button></p>
+    <p class="fr-muted">Send this link: your friend makes an account and their friend request comes straight to you.</p>
+    <p style="margin:8px 0 0"><button class="btn" data-fa="invite">Copy invite link</button></p>
+    <p style="margin:10px 0 0;display:flex;gap:12px" class="fr-muted"><button data-fa="copycode" style="text-decoration:underline">Copy connection code</button><button data-fa="signout" style="text-decoration:underline">Sign out</button></p>
   </div>`;
 }
 function frSpaceHTML() {
@@ -2064,6 +2103,12 @@ friendsEl.addEventListener('click', async e => {
     return rf();
   }
   if (a === 'signout') { await F.sb.auth.signOut(); F.sel = null; return; }
+  if (a === 'invite') {
+    const link = inviteLink();
+    try { await navigator.clipboard.writeText(link); frSay('Invite link copied. Send it to a friend; when they join, their request shows up here.'); }
+    catch { prompt('Copy this invite link:', link); }
+    return;
+  }
   if (a === 'copycode') {
     const code = btoa(JSON.stringify(F.cfg));
     try { await navigator.clipboard.writeText(code); frSay('Connection code copied. Send it to your friend with the Life Tracker file.'); }
@@ -2101,6 +2146,7 @@ friendsEl.addEventListener('click', async e => {
     return frRun(F.sb.from('shared_items').update({ data: { ...it.data, items } }).eq('id', it.id));
   }
 });
+if (readInvite()) { S.current = FRIENDS; S.trail = [FRIENDS]; }   // opened from an invite link: go straight to Friends
 if (F.cfg) cloudInit();
 
 // Use the hand-drawn logo as the browser tab icon
