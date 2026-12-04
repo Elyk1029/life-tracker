@@ -163,7 +163,13 @@
   .mini { font-size: 19px !important; }
   .mini b { font-weight: 700; font-size: 23px !important; line-height: 1.05; }
   .swatches { display: none; gap: 6px; margin-top: 8px; }
-  .note:hover .swatches { display: flex; }
+  .note.pal .swatches { display: flex; margin-right: 26px; }
+  .note .npen { position: absolute; right: 7px; bottom: 6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; opacity: .35; }
+  .note .npen svg { width: 14px; height: 14px; fill: none; stroke: #1f1f1f; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .note:hover .npen, .note.pal .npen { opacity: .8; }
+  .note.editing .npen, .note.editing .swatches { display: none; }
+  .note .npen:hover, .note.pal .npen { background: rgba(0,0,0,.08); opacity: 1; }
+  .additem.subobj { border-top: 0; margin-top: 2px; padding-top: 0; }
   .swatches button { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
   .swatches button:hover { transform: scale(1.2); }
   .swatches button.on { outline: 2px solid rgba(0,0,0,.55); outline-offset: 1px; }
@@ -220,6 +226,69 @@
     background: radial-gradient(ellipse 5px 13px at 50% 50%, #8b7b67 0 4px, #5f5243 4.5px 5px, transparent 5.5px) 0 0 / 44px 30px repeat-x; }
   .calpage::after { content: ''; position: absolute; top: 14px; left: 36px; right: 36px; height: 10px;
     background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--wall) 70%, #000 8%) 0 4px, transparent 4.5px) 0 0 / 44px 10px repeat-x; }
+  .g-sub { margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+  .oauth { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .oa-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #dadce0;
+    background: #fff; color: #1f1f1f; font: 600 15px system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .oa-btn:hover { background: #f7f8f8; }
+  .g-logo { font: 700 17px Arial, sans-serif; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .oa-note { margin: 8px 0 0; font-size: 12px; color: var(--mut, #888); text-align: center; }
+  .oa-or { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; color: var(--mut, #999); font-size: 12px; }
+  .oa-or::before, .oa-or::after { content: ''; flex: 1; border-top: 1px solid var(--line, #e5e5e5); }
+  .g-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .g-name { width: 58px; font-weight: 600; font-size: 13px; }
+  .g-row > .g-on, .g-row > .g-err { flex: 1; }
+  .ms-logo { width: 14px; height: 14px; background: linear-gradient(90deg, #f25022 50%, #7fba00 50%) top / 100% 50% no-repeat, linear-gradient(90deg, #00a4ef 50%, #ffb900 50%) bottom / 100% 50% no-repeat; box-shadow: inset 0 0 0 1px #fff; }
+  .hm-g > div .g-btn { margin-right: 2px; }
+  .g-row { margin-bottom: 4px; }
+  .calimp-hr { border: 0; border-top: 1px solid var(--line, #ddd); margin: 16px 0 12px; }
+  .g-btn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px; border: 1px solid #dadce0; background: #fff; color: #1f1f1f;
+    font: 600 14px system-ui, sans-serif; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .g-btn:hover { background: #f7f8f8; }
+  .g-btn b { font: 700 16px Arial, sans-serif; background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .g-on { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--ink, #222); }
+  .g-on button { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line, #ddd); font-size: 12px; color: var(--muted, #777); }
+  .g-dot { width: 8px; height: 8px; border-radius: 50%; background: #34a853; }
+  .g-dot.busy { background: #fbbc05; animation: gPulse 1s infinite alternate; }
+  @keyframes gPulse { to { opacity: .3; } }
+  .g-err { margin: 6px 0 0; color: #c0392b; font-size: 12px; }
+  .g-note { margin: 6px 0 0; color: var(--muted, #888); font-size: 12px; }
+  .hm-g { width: min(380px, 100%); margin: 14px auto 0; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .hm-g span { color: var(--mut); font-size: 13px; }
+  .hm-g > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .hm-g.small { padding: 10px 14px; align-items: center; }
+  .hm-g-later { color: var(--mut); font-size: 13px; padding: 6px 8px; }
+  .evlist .et { flex: 1; }
+  .evlist .gtag { font-style: normal; font-size: 11px; color: var(--muted); align-self: center; }
+  .evlist .ev-x { color: var(--muted); font-size: 18px; line-height: 1; padding: 0 4px; }
+  .evlist .ev-x:hover { color: #c0392b; }
+  .dv-add { display: flex; gap: 6px; margin-top: 2px; }
+  .dv-add input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px dashed var(--line, #ccc); border-radius: 8px; background: transparent; font: 14px system-ui, sans-serif; color: var(--ink); }
+  .dv-add input[type=time] { flex: none; width: 110px; }
+  .dv-add button { padding: 8px 14px; border-radius: 8px; background: var(--ink); color: var(--paper, #fff); font: 600 13px system-ui, sans-serif; }
+  .dv-card .evlist { margin-bottom: 4px; }
+  .calimp-btn { margin-left: 10px; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line, #ddd); background: var(--paper, #fff); color: var(--ink); font-family: system-ui, sans-serif; vertical-align: middle; }
+  .calimp { position: relative; max-width: 560px; margin: -6px auto 18px; padding: 16px 20px; background: var(--paper, #fff); border: 1px solid var(--line, #ddd); border-radius: 12px;
+    font: 14px/1.5 system-ui, sans-serif; color: var(--ink); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+  .calimp ol { margin: 8px 0 12px; padding-left: 20px; }
+  .calimp a { color: var(--accent, #2f6fd6); }
+  .calimp-x { position: absolute; top: 8px; right: 10px; font-size: 20px; color: var(--muted); }
+  .calimp-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .calimp-pick { padding: 7px 16px; border-radius: 999px; background: var(--ink); color: var(--paper, #fff); cursor: pointer; font-weight: 600; }
+  .calimp-clear { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line, #ddd); color: var(--muted); }
+  .calimp-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+  .evchip { margin-top: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(59,125,216,.14); color: var(--ink); font: 12px/1.35 system-ui, sans-serif;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid #3b7dd8; }
+  .evchip i { font-style: normal; opacity: .65; }
+  .evchip.bday { background: rgba(214,86,140,.14); border-left-color: #d6568c; }
+  .evlist { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 14px; font: 14px system-ui, sans-serif; }
+  .evlist .ev { display: flex; gap: 12px; padding: 8px 12px; border-radius: 8px; background: rgba(59,125,216,.1); border-left: 3px solid #3b7dd8; color: var(--ink); }
+  .evlist .ev.bday { background: rgba(214,86,140,.1); border-left-color: #d6568c; }
+  .evlist .tm { min-width: 54px; color: var(--muted); }
+  .hm-ev { display: flex; flex-direction: column; gap: 6px; width: min(360px, 100%); margin: 4px auto 0; font-size: 13px; }
+  .hm-ev div { display: flex; gap: 10px; padding: 7px 12px; border-radius: 10px; background: #fff; border: 1px solid var(--line); border-left: 3px solid #3b7dd8; text-align: left; }
+  .hm-ev div.bday { border-left-color: #d6568c; }
+  .hm-ev span { min-width: 76px; color: var(--mut); }
   .calhead { display: flex; align-items: center; justify-content: center; gap: 14px; }
   .calhead h2 { margin: 0; font-size: 48px; font-weight: 700; min-width: 300px; text-align: center; color: var(--ink); }
   .calhead button { color: var(--muted); font-size: 34px; padding: 0 12px; font-family: inherit; }
@@ -384,10 +453,21 @@
   .fr-open .art.cal em.hit { background: #ffd6a5; }
 
   /* Trash can: shows while you drag a sticky note; drop the note in to delete it */
-  #trash { position: absolute; right: 28px; bottom: 28px; z-index: 45; width: 64px; height: 76px; display: none;
+  #trash, #doneBin { position: absolute; left: 28px; bottom: 28px; z-index: 45; width: 64px; height: 76px; display: none;
     opacity: 0; transform: translateY(16px) scale(.9); transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.25,1.3); pointer-events: none; }
-  #trash.show { display: block; opacity: 1; transform: none; }
-  #trash.hot { transform: scale(1.18); }
+  #doneBin { left: auto; right: 28px; width: 68px; height: 68px; }
+  #trash.show, #doneBin.show { display: block; opacity: 1; transform: none; }
+  #trash.hot, #doneBin.hot { transform: scale(1.18); }
+  #doneBin svg { width: 100%; height: 100%; overflow: visible; }
+  #doneBin circle { fill: #f4f4f2; stroke: #3a3a3a; stroke-width: 2.6; transition: fill .2s, stroke .2s; }
+  #doneBin path { fill: none; stroke: #3a3a3a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s; }
+  #doneBin.hot circle { fill: #2f9e63; stroke: #2f9e63; }
+  #doneBin.hot path { stroke: #fff; }
+  .note.finishing { opacity: .6; }
+  body.ndrag #boardTabs { opacity: 0; pointer-events: none; }
+  #undoBtn { display: flex; align-items: center; gap: 5px; }
+  #undoBtn svg { width: 16px; height: 16px; }
+  #undoBtn:disabled { opacity: .3; cursor: default; }
   #trash svg { width: 100%; height: 100%; overflow: visible; }
   #trash .lid { transform-origin: 8px 14px; transition: transform .2s; }
   #trash.hot .lid { transform: rotate(-28deg) translateY(-3px); }
@@ -445,6 +525,26 @@
     box-shadow: 0 1px 2px rgba(0,0,0,.14); }
   .more, .opencount { margin-top: 3px; font-size: 16px; color: #a08a70; }
   .detail { margin-top: 26px; }
+  .chip.ongoing { outline: 1.5px dashed rgba(0,0,0,.28); outline-offset: -3px; }
+  .chip.ongoing.ahead { opacity: .55; }
+  .dayview { position: fixed; inset: 0; z-index: 70; background: rgba(20,16,10,.45); display: flex; padding: 3vh 3vw; }
+  .dayview.anim { animation: dvIn .18s ease-out; }
+  .dv-card { position: relative; flex: 1; overflow: auto; background: var(--paper, #fffdf8); border-radius: 14px; padding: 22px 28px 40px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .dayview.anim .dv-card { animation: dvCard .25s cubic-bezier(.2,.9,.3,1.15); }
+  .dv-head { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .dv-head h2 { margin: 0; font-size: 40px; font-weight: 700; color: var(--ink); text-align: center; }
+  .dv-head button { font-size: 34px; color: var(--muted); padding: 0 12px; }
+  .dv-head button:hover { color: var(--ink); }
+  .dv-x { position: absolute; top: 12px; right: 16px; width: 40px; height: 40px; border-radius: 50%; font-size: 28px; color: var(--muted); font-family: system-ui, sans-serif; }
+  .dv-x:hover { background: rgba(0,0,0,.06); color: var(--ink); }
+  .dv-card h4 { margin: 24px 0 14px; font-size: 24px; font-weight: 700; color: var(--muted); }
+  .dv-card .evlist { max-width: 520px; margin: 18px auto 0; }
+  .dv-notes { display: flex; flex-wrap: wrap; gap: 28px 26px; align-items: flex-start; }
+  .note.still { position: relative; left: auto; top: auto; cursor: default; flex: none; }
+  .note.still .nink { pointer-events: none; }
+  @keyframes dvIn { from { opacity: 0; } }
+  @keyframes dvCard { from { opacity: 0; transform: scale(.94); } }
   .detail h3 { margin: 0 0 12px; font-size: 32px; font-weight: 700; color: #3d2f22; }
   .detail h4 { margin: 22px 0 10px; font-size: 24px; font-weight: 700; color: #8a7560; }
   .minis { display: flex; flex-wrap: wrap; gap: 18px; }
@@ -579,7 +679,8 @@
   .life-head { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; }
   .life-head b { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: .5px; }
   .life-head button { width: 28px; height: 28px; border-radius: 50%; color: var(--mut); font-size: 18px; }
-  .life-head button:hover { background: #f0eee9; color: var(--text); }
+  .life-head button:hover:not(:disabled) { background: #f0eee9; color: var(--text); }
+  .life-head button:disabled { opacity: .25; cursor: default; }
   .life-head span { margin-left: 8px; }
   .lifetree { width: min(640px, 100%); height: auto; display: block; margin-top: 4px; user-select: none; }
   .lifetree path { fill: none; stroke-linecap: round; }
@@ -614,6 +715,22 @@
   @keyframes lifeDraw { to { stroke-dashoffset: 0; } }
   @keyframes pop { to { opacity: 1; } }
   @keyframes popf { to { opacity: .5; } }
+  .life-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .life-zoom { display: flex; align-items: center; gap: 2px; background: #f0eee9; border-radius: 999px; padding: 3px; font-size: 12px; }
+  .life-zoom button { padding: 4px 12px; border-radius: 999px; color: var(--mut); }
+  .life-zoom button:hover:not(:disabled) { color: var(--text); }
+  .life-zoom button.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .life-zoom .zb { width: 28px; padding: 3px 0; font-size: 16px; line-height: 1; }
+  .life-zoom button:disabled { opacity: .3; cursor: default; }
+  .life-today { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: 12px; }
+  .life-main { overflow-x: clip; }
+  .lifetree { touch-action: pan-y; }
+  .lifetree.zin { animation: lifeZin .5s cubic-bezier(.2,.7,.2,1); transform-origin: 50% 50%; }
+  .lifetree.zout { animation: lifeZout .5s cubic-bezier(.2,.7,.2,1); transform-origin: 50% 50%; }
+  @keyframes lifeZin { from { transform: scale(.55); opacity: 0; } }
+  @keyframes lifeZout { from { transform: scale(1.45); opacity: 0; } }
+  .life-panel .lp-zoom { display: inline-block; margin: 0 0 6px; padding: 5px 12px; border-radius: 999px; background: #f0eee9; font-size: 12px; }
+  .life-panel .lp-zoom:hover { background: #e6e2da; }
   .life-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 12px; color: var(--mut); margin-top: 6px; }
   .life-key span { display: flex; align-items: center; gap: 6px; }
   .life-key .k { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #b9b2a6; background: #fff; }
@@ -740,7 +857,7 @@
     /* board */
     .note { width: 200px; }
     .note .nx { display: block; padding: 4px; }
-    .note .swatches { display: flex; }
+    .note .npen { opacity: .7; }
     #trayWrap { height: 26px; }
     #noteTray { width: 100vw; height: 104px; gap: 6px; border-radius: 0 0 40% 40% / 0 0 70% 70%; padding-top: 14px; }
     #noteTray .pad { width: 36px; height: 36px; }
@@ -750,7 +867,9 @@
       border-radius: 22px 22px 0 0; padding-top: 16px; }
     #inkDock .tool { padding: 8px 10px; }
     #inkDock .sw { width: 24px; height: 24px; }
-    #trash { right: 14px; bottom: 14px; }
+    #trash { left: 14px; bottom: 14px; }
+    #doneBin { right: 14px; bottom: 14px; }
+    #undoBtn span { display: none; }
     .ntools button { padding: 7px 11px; font-size: 13px; }
     #toast { bottom: 70px; max-width: 92vw; text-align: center; }
     /* calendar */
@@ -764,10 +883,16 @@
     .cell { min-height: 64px; padding: 2px 3px 4px; }
     .cell .num { font-size: 17px; min-width: 24px; }
     .chip { font-size: 12px; padding: 1px 3px; }
+    .evchip { font-size: 10px; padding: 0 3px; }
     .more, .opencount { font-size: 12px; }
     .detail h3 { font-size: 26px; }
     .minis { gap: 12px; }
     .mini { width: calc(50% - 6px); }
+    .dayview { padding: 0; }
+    .dv-card { border-radius: 0; padding: 14px 14px 30px; }
+    .dv-head h2 { font-size: 26px; }
+    .dv-head button { font-size: 28px; padding: 0 8px; }
+    .dv-notes { justify-content: center; gap: 20px; }
     /* friends */
     .fr-wrap { flex-direction: column; gap: 18px; padding: 14px; }
     .fr-side { width: 100%; position: static; }
@@ -818,8 +943,9 @@
       </svg>
       <nav class="crumbs" id="crumbs"></nav>
       <span class="overall" id="overall"></span>
+      <button class="txt" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
       <button class="txt" id="themeBtn">Theme</button>
-      <button class="txt" id="newNoteBtn">+ New note</button>
+      <button class="txt" id="newNoteBtn">+ New objective</button>
       <button class="txt" id="tidyBtn">Tidy</button>
       <button class="txt" id="fitBtn">Fit</button>
       <button class="inbox" id="inboxBtn" title="Messages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -842,6 +968,7 @@
       <g class="lid"><path d="M6 16Q32 10 58 16"/><path d="M24 12Q25 5 32 5Q39 5 40 12"/></g>
       <path d="M10 22L14 70Q15 73 19 73H45Q49 73 50 70L54 22Z" fill="#f4f4f2"/>
       <path d="M23 32L24 62M32 32V62M41 32L40 62"/></svg></div>
+    <div id="doneBin" title="Drop a sticky note here when it's done"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 18-19"/></svg></div>
     <div id="inkWrap"><div id="inkDock"></div></div>
   </main>
 </div>
@@ -863,7 +990,11 @@
 </dialog>
 
 <script>
-const APP_VERSION = '2026-12-04d';                  // bump on every upload: open copies reload themselves
+if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*state=|(^|[#&?])state=.*(code|error)=/.test(location.hash + location.search)) {
+  document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
+  throw new Error('sign-in window');
+}
+const APP_VERSION = '2026-12-04m';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -932,7 +1063,42 @@ function load() {
     return d;
   } catch { return null; }
 }
+// ---- Undo: remembers your last changes (not page switches), one step per action; Ctrl+Z works too ----
+const UI_KEYS = new Set(['current', 'trail', 'open', 'calMonth', 'calSel', 'lifeZoom', 'lifeFocus', 'boardMode', 'scale', 'hubView', 'lastSticky', 'gcal', 'gcalAsked', 'ocal']);
+let UNDO = [], UNDO_LAST = null, UNDO_AT = 0, UNDOING = false;
+const undoData = () => JSON.stringify(Object.keys(S).filter(k => !UI_KEYS.has(k)).reduce((o, k) => { o[k] = S[k]; return o; }, {}));
+function undoUI() { const b = document.getElementById('undoBtn'); if (b) b.disabled = !!VIEW || !UNDO.length; }
+function trackUndo() {
+  if (VIEW || UNDOING) return;
+  const cur = undoData(); if (cur === UNDO_LAST) return;
+  if (UNDO_LAST != null && Date.now() - UNDO_AT > 700) { UNDO.push(UNDO_LAST); if (UNDO.length > 60) UNDO.shift(); }   // quick bursts (typing) count as one step
+  UNDO_AT = Date.now(); UNDO_LAST = cur; undoUI();
+}
+function undoReset() { UNDO = []; UNDO_LAST = VIEW ? null : undoData(); undoUI(); }
+function undo() {
+  if (VIEW || !UNDO.length) return;
+  const back = JSON.parse(UNDO.pop());
+  // notes friends sent you stay as they are now: undo only touches your own things
+  const social = {};
+  Object.keys(S.goals || {}).forEach(k => (S.goals[k] || []).forEach(n => { if (isSocial(n)) (social[k] = social[k] || []).push(n); }));
+  back.goals = back.goals || {};
+  Object.keys(back.goals).forEach(k => { back.goals[k] = (back.goals[k] || []).filter(n => !isSocial(n)); });
+  Object.keys(social).forEach(k => { back.goals[k] = (back.goals[k] || []).concat(social[k]); });
+  Object.keys(S).filter(k => !UI_KEYS.has(k)).forEach(k => { delete S[k]; });
+  Object.assign(S, back);
+  EDIT = null; UNDOING = true;
+  try { commit(); } finally { UNDOING = false; }
+  UNDO_LAST = undoData(); UNDO_AT = 0; undoUI();
+  toast('Undone');
+}
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+  if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;   // let text boxes undo their own typing
+  e.preventDefault(); undo();
+});
 function persist() {   // returns false if the browser's storage is full
+  trackUndo();
+  try { gSoon(); oSoon(); } catch {}                                     // Google Calendar (once connected) syncs a few seconds later
   if (typeof scheduleSync === 'function') scheduleSync();      // send changes to Friends (when signed in)
   if (VIEW) return true;                                       // on a friend's board: theirs is saved online, not here
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; }
@@ -1187,7 +1353,7 @@ function boardNotes(all) {
   Object.keys(S.goals).filter(k => k.length === 10 && k <= T).sort().forEach(k => {
     S.goals[k].forEach(n => {
       const done = isDone(n);
-      if ((!done || n.doneAt === T) && (all || shownHere(n))) out.push({ n, key: k, arr: S.goals[k], done });
+      if ((!done || (n.doneAt === T && !n.off)) && (all || shownHere(n))) out.push({ n, key: k, arr: S.goals[k], done });
     });
   });
   return out;
@@ -1218,14 +1384,14 @@ function renderBoard() {
     const items = n.children.length
       ? n.children.map(c => `<div class="item${isDone(c) ? ' on' : ''}${JUSTR === c.id ? ' just' : ''}" data-act="item" data-id="${c.id}">
           <span class="box">${MARK}</span><span class="it"><span class="sx">${esc(c.title)}</span></span>${canRemove(c) ? `<button class="ix" data-act="idel" data-id="${c.id}">×</button>` : ''}</div>`).join('')
-      : `<div class="item${done ? ' on' : ''}${JUSTR === n.id ? ' just' : ''}" data-act="item" data-id="${n.id}"><span class="box">${MARK}</span><span class="it"><span class="sx">Done</span></span></div>`;
+      : done ? '' : `<input class="additem subobj" placeholder="+ Add sub-objective" data-id="${n.id}">`;
     const ed = EDIT === n.id;
     const writing = ed ? `<textarea class="ntext" data-id="${n.id}" placeholder="Write anything…">${esc(n.text || '')}</textarea>`
       : n.text ? `<div class="ntext">${esc(n.text)}</div>` : '';
     const tools = ed ? `<div class="ntools">${[['type', 'Type'], ['draw', 'Draw'], ['erase', 'Erase']].map(([m, l]) =>
         `<button data-act="nmode" data-m="${m}" data-id="${n.id}" class="${EDMODE === m ? 'on' : ''}">${l}</button>`).join('')}
         <button data-act="nclear" data-id="${n.id}">Clear drawing</button><button class="fin" data-act="ndone" data-id="${n.id}">Done</button></div>` : '';
-    html += `<div class="note${done ? ' done' : ''}${ed ? ' editing' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}">
+    html += `<div class="note${done ? ' done' : ''}${ed ? ' editing' : ''}${PALN === n.id ? ' pal' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}${inkFit(n)}">
       <div class="dates"><span>Start ${shortDate(n.start || key)}</span>
         <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></div>
       ${canRemove(n) ? `<button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>` : ''}
@@ -1236,15 +1402,16 @@ function renderBoard() {
       ${writing}${tools}
       ${n.au && n.au !== (VIEW ? VIEW.id : AUTHOR || localStorage.getItem('lifeTracker.account')) ?`<div class="addedby">– ${esc(F.names[n.au] || 'friend')}</div>` : ''}
       <svg class="nink${ed && EDMODE !== 'type' ? ' on' : ''}${EDMODE === 'erase' ? ' er' : ''}" data-id="${n.id}">${noteInk(n)}</svg>
+      <button class="npen" data-act="npen" data-id="${n.id}" title="Change note colour"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/></svg></button>
       <div class="swatches">${STICKY.map(c => `<button data-act="sticky" data-id="${n.id}" data-c="${c}" class="${(n.sticky || STICKY[0]) === c ? 'on' : ''}" style="background:${c}" title="Note color"></button>`).join('')}</div>
     </div>`;
   });
   ((S.ink || {}).board || []).forEach(s => s.pts.forEach(([x, y]) => { w = Math.max(w, x + 200); h = Math.max(h, y + 200); }));
   w = Math.max(w, board.clientWidth); h = Math.max(h, board.clientHeight);
   inner.style.width = w + 'px'; inner.style.height = h + 'px';
-  const empty = VIEW ? `No notes sent yet. Drag a sticky note down from the top or tap “+ New note”: only you and @${esc(F.names[VIEW.id] || 'them')} will see it.`
+  const empty = VIEW ? `No notes sent yet. Drag a sticky note down from the top or tap “+ New objective”: only you and @${esc(F.names[VIEW.id] || 'them')} will see it.`
     : socialMode() ? 'No notes from friends yet. When a friend sends you a sticky note, it lands here.'
-    : 'No notes yet. Click “+ New note” to start your day.';
+    : 'No notes yet. Click “+ New objective” to start your day.';
   inner.innerHTML = (html || `<div class="empty-board">${empty}</div>`)
     + `<svg class="inklayer" data-key="board" width="${w}" height="${h}">${inkInner('board')}</svg>`;
   persist();
@@ -1288,6 +1455,11 @@ function renderHome() {
       <div class="hm-mid"><b>${p.pct}%</b><span>${p.done} of ${p.goals.length} done</span></div></div>
     <p class="hm-cap">Your daily goals completion</p>
     <p class="hm-cheer">${cheer}</p>
+    ${!(GOOGLE_CLIENT_ID || MS_CLIENT_ID) ? '' : !gOn() && !oOn() && !S.gcalAsked ? `<div class="hm-g"><b>Connect your calendar</b><span>See your Google or Outlook events and birthdays here. Changes you make here show up there too.</span>
+      <div>${GOOGLE_CLIENT_ID ? gStatusHTML() : ''}${MS_CLIENT_ID ? oStatusHTML() : ''}<button class="hm-g-later" data-g="later">Not now</button></div></div>`
+      : (gOn() && (!gReady() || G.err === 'reconnect') ? `<div class="hm-g small">${gStatusHTML()}</div>` : '') + (oOn() && O.err === 'reconnect' ? `<div class="hm-g small">${oStatusHTML()}</div>` : '')}
+    ${(() => { const T = dateKey(), up = evOn(T, addDays(T, 6)), days = Object.keys(up).sort(); if (!days.length) return '';
+      return `<div class="hm-ev">${days.flatMap(k => up[k].map(e => `<div class="${e.b ? 'bday' : ''}"><span>${k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })}${!e.b && e.tm ? ' ' + e.tm : ''}</span>${e.b ? '🎂 ' : ''}${esc(e.t)}</div>`)).slice(0, 6).join('')}</div>`; })()}
     ${p.goals.length ? `<div class="hm-list">${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div>` : ''}
@@ -1311,8 +1483,9 @@ function goToNote(id) {                              // open the Board at a note
   const el = board.querySelector(`.note[data-id="${CSS.escape(id)}"]`);
   if (el) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3400); }
 }
-// ---------- My Life: a tree. Each month is a branch, each week a twig with a dot ----------
-var LIFE = null, LIFE_ANIM = true;                  // LIFE: what the panel shows { kind: 'year' } | { kind: 'month', m, w }
+// ---------- My Life: a tree you can zoom. Year: months are branches, weeks are dots. Month: weeks are branches, days are dots. Week: days are branches, goals are dots ----------
+var LIFE = null, LIFE_ANIM = true;   // LIFE: what the panel shows {kind:'year'} | {kind:'month', m, w} | {kind:'week', from, to} | {kind:'day', d}; LIFE_ANIM: true | 'in' | 'out'
+const ZOOMS = ['Year', 'Month', 'Week'];
 function weeksOf(y, m) {                             // the weeks of a month (Sunday to Saturday, cut to the month)
   const first = new Date(y, m, 1), last = new Date(y, m + 1, 0), out = [];
   const s = new Date(y, m, 1 - first.getDay());
@@ -1332,93 +1505,243 @@ function notesBetween(from, to) {                    // your own daily notes in 
 }
 const tally = list => ({ t: list.length, d: list.filter(x => isDone(x.n)).length });
 const mKey = (y, m) => `${y}-${pad(m + 1)}`;
-function renderLife() {
-  const T = dateKey(), y = S.lifeYear || +T.slice(0, 4), cy = +T.slice(0, 4), cm = +T.slice(5, 7) - 1;
-  const C = 300, R0 = 62, R1 = 214;
+const addDays = (k, n) => { const d = keyDate(k); d.setDate(d.getDate() + n); return dateKey(d); };
+const lifeFocus = () => S.lifeFocus || dateKey();    // the date the tree is zoomed toward (today unless you moved)
+const lifeZoom = () => S.lifeZoom || 0;              // 0 Year, 1 Month, 2 Week
+const weekAround = k => { const from = addDays(k, -keyDate(k).getDay()); return { from, to: addDays(from, 6) }; };
+const stOf = t => !t.t ? 'empty' : t.d === t.t ? 'full' : t.d ? 'part' : 'none';
+const fmtK = (k, o) => keyDate(k).toLocaleDateString(undefined, o);
+const ownAt = k => (S.goals[k] || []).filter(n => !isSocial(n));
+const lastOfMonth = (y, m) => dateKey(new Date(y, m + 1, 0));
+
+function lifeModel() {                               // what to draw at the current zoom: branches, each with dots
+  const T = dateKey(), F = lifeFocus(), z = lifeZoom(), y = +F.slice(0, 4), m = +F.slice(5, 7) - 1;
+  const L = LIFE || {}, sum = items => items.reduce((a, it) => ({ t: a.t + it.t.t, d: a.d + it.t.d }), { t: 0, d: 0 });
+  if (z === 0) {
+    const items = [...Array(12)].map((_, mi) => {
+      const key = mKey(y, mi);
+      return {
+        label: fmtK(key + '-01', { month: 'short' }), act: `data-life="month" data-m="${mi}"`,
+        now: T.slice(0, 7) === key, fut: key > T.slice(0, 7), sel: L.kind === 'month' && L.m === mi,
+        t: tally([...notesBetween(key + '-01', lastOfMonth(y, mi)), ...ownAt(key).map(n => ({ n }))]),
+        twigs: weeksOf(y, mi).map((w, i) => ({
+          st: stOf(tally(notesBetween(w.from, w.to))), now: T >= w.from && T <= w.to, fut: w.from > T,
+          sel: L.kind === 'month' && L.m === mi && L.w === i, act: `data-life="week" data-m="${mi}" data-w="${i}"`
+        }))
+      };
+    });
+    return { title: String(y), center: String(y), centerAct: 'data-life="year"', items, t: sum(items) };
+  }
+  if (z === 1) {
+    const key = mKey(y, m);
+    const items = weeksOf(y, m).map((w, i) => {
+      const days = []; for (let k = w.from; k <= w.to; k = addDays(k, 1)) days.push(k);
+      return {
+        label: `${+w.from.slice(8)}–${+w.to.slice(8)}`, act: `data-life="week" data-m="${m}" data-w="${i}"`,
+        now: T >= w.from && T <= w.to, fut: w.from > T, sel: L.kind === 'month' && L.w === i,
+        t: tally(notesBetween(w.from, w.to)),
+        twigs: days.map(k => ({ st: stOf(tally(notesBetween(k, k))), now: k === T, fut: k > T, sel: L.kind === 'day' && L.d === k, act: `data-life="day" data-d="${k}"` }))
+      };
+    });
+    const t = sum(items), mg = tally(ownAt(key).map(n => ({ n })));
+    return { title: fmtK(key + '-01', { month: 'long', year: 'numeric' }), center: fmtK(key + '-01', { month: 'short' }),
+      centerAct: `data-life="month" data-m="${m}"`, items, t: { t: t.t + mg.t, d: t.d + mg.d } };
+  }
+  const w = weekAround(F), items = [];
+  for (let k = w.from; k <= w.to; k = addDays(k, 1)) {
+    const list = ownAt(k), act = `data-life="day" data-d="${k}"`;
+    items.push({
+      label: `${fmtK(k, { weekday: 'short' })} ${+k.slice(8)}`, act, now: k === T, fut: k > T, sel: L.kind === 'day' && L.d === k,
+      t: tally(list.map(n => ({ n }))),
+      twigs: list.length ? list.map(n => ({ st: isDone(n) ? 'full' : 'none', now: false, fut: k > T, sel: false, act }))
+        : [{ st: 'empty', now: k === T, fut: k > T, sel: false, act }]
+    });
+  }
+  const short = k => fmtK(k, { month: 'short', day: 'numeric' });
+  return { title: `${short(w.from)} – ${short(w.to)}, ${w.to.slice(0, 4)}`, center: short(w.from),
+    centerAct: `data-life="wk" data-from="${w.from}" data-to="${w.to}"`, items, t: sum(items) };
+}
+
+function lifeSVG(md) {
+  const C = 300, R0 = 62, R1 = 214, n = md.items.length, step = 360 / n;
   const rad = a => a * Math.PI / 180;
   const at = (a, r) => [C + r * Math.cos(rad(a)), C + r * Math.sin(rad(a))];
-  const f = n => n.toFixed(1);
-  let branches = '', twigs = '', dots = '', labels = '', year = { t: 0, d: 0 };
-  for (let m = 0; m < 12; m++) {
-    const a = -90 + m * 30, key = mKey(y, m), weeks = weeksOf(y, m);
-    const now = y === cy && m === cm, fut = y > cy || (y === cy && m > cm);
-    const tm = tally([...notesBetween(key + '-01', key + '-31'), ...(S.goals[key] || []).filter(n => !isSocial(n)).map(n => ({ n }))]);
-    year.t += tm.t; year.d += tm.d;
-    // a gently curved branch
-    const P0 = at(a, R0), P1 = at(a, R1), Q = at(a + (m % 2 ? 5 : -5), (R0 + R1) / 2);
+  const f = v => v.toFixed(1);
+  let branches = '', twigs = '', dots = '', labels = '';
+  md.items.forEach((it, b) => {
+    const a = -90 + b * step, cls = `${it.now ? ' now' : ''}${it.fut ? ' fut' : ''}${it.sel ? ' sel' : ''}`;
+    const P0 = at(a, R0), P1 = at(a, R1), Q = at(a + (b % 2 ? 5 : -5), (R0 + R1) / 2);     // a gently curved branch
     const bez = t => [0, 1].map(i => (1 - t) ** 2 * P0[i] + 2 * (1 - t) * t * Q[i] + t * t * P1[i]);
-    const sel = LIFE && LIFE.kind === 'month' && LIFE.m === m;
     const d = `M${f(P0[0])} ${f(P0[1])}Q${f(Q[0])} ${f(Q[1])} ${f(P1[0])} ${f(P1[1])}`;
-    branches += `<path class="br${now ? ' now' : ''}${fut ? ' fut' : ''}${sel ? ' sel' : ''}" d="${d}" pathLength="1" style="--i:${m}"/>`
-      + `<path class="hit" d="${d}" data-life="month" data-m="${m}"/>`;
-    weeks.forEach((w, i) => {
-      const t = 0.3 + 0.66 * (i + 0.5) / weeks.length, [bx, by] = bez(t);
-      const ta = a + (i % 2 ? 34 : -34), len = 26, ex = bx + len * Math.cos(rad(ta)), ey = by + len * Math.sin(rad(ta));
-      const wt = tally(notesBetween(w.from, w.to)), wNow = T >= w.from && T <= w.to, wFut = w.from > T;
-      const st = !wt.t ? 'empty' : wt.d === wt.t ? 'full' : wt.d ? 'part' : 'none';
-      const wSel = sel && LIFE.w === i;
-      twigs += `<path class="tw${wFut ? ' fut' : ''}" d="M${f(bx)} ${f(by)}L${f(ex)} ${f(ey)}" pathLength="1" style="--i:${m}"/>`;
-      dots += `<g class="dot ${st}${wNow ? ' now' : ''}${wFut ? ' fut' : ''}${wSel ? ' sel' : ''}" data-life="week" data-m="${m}" data-w="${i}" style="--i:${m}">
+    branches += `<path class="br${cls}" d="${d}" pathLength="1" style="--i:${b}"/><path class="hit" d="${d}" ${it.act}/>`;
+    const k = it.twigs.length, len = k > 8 ? 20 : 26;
+    it.twigs.forEach((w, i) => {
+      const t = 0.3 + 0.66 * (i + 0.5) / k, [bx, by] = bez(t);
+      const ta = a + (i % 2 ? 34 : -34), ex = bx + len * Math.cos(rad(ta)), ey = by + len * Math.sin(rad(ta));
+      twigs += `<path class="tw${w.fut ? ' fut' : ''}" d="M${f(bx)} ${f(by)}L${f(ex)} ${f(ey)}" pathLength="1" style="--i:${b}"/>`;
+      dots += `<g class="dot ${w.st}${w.now ? ' now' : ''}${w.fut ? ' fut' : ''}${w.sel ? ' sel' : ''}" ${w.act} style="--i:${b}">
         <circle class="hit" cx="${f(ex)}" cy="${f(ey)}" r="13"/><circle class="o" cx="${f(ex)}" cy="${f(ey)}" r="6.5"/>
-        ${st === 'part' ? `<path class="half" d="M${f(ex)} ${f(ey - 6.5)}A6.5 6.5 0 0 1 ${f(ex)} ${f(ey + 6.5)}Z"/>` : ''}</g>`;
+        ${w.st === 'part' ? `<path class="half" d="M${f(ex)} ${f(ey - 6.5)}A6.5 6.5 0 0 1 ${f(ex)} ${f(ey + 6.5)}Z"/>` : ''}</g>`;
     });
     const [lx, ly] = at(a, R1 + 24);
-    labels += `<text class="ml${now ? ' now' : ''}${fut ? ' fut' : ''}${sel ? ' sel' : ''}" x="${f(lx)}" y="${f(ly + 4)}" data-life="month" data-m="${m}">${new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' })}</text>`;
-  }
-  const yPct = year.t ? Math.round(year.d / year.t * 100) : 0;
-  const icon = $('logo').innerHTML;
-  const svg = `<svg viewBox="52 52 496 496" class="lifetree${LIFE_ANIM ? ' grow' : ''}">
+    labels += `<text class="ml${cls}" x="${f(lx)}" y="${f(ly + 4)}" ${it.act} style="--i:${b}">${esc(it.label)}</text>`;
+  });
+  const anim = LIFE_ANIM ? ' grow' + (LIFE_ANIM === 'in' ? ' zin' : LIFE_ANIM === 'out' ? ' zout' : '') : '';
+  return `<svg viewBox="28 48 544 504" class="lifetree${anim}">
     ${branches}${twigs}${dots}${labels}
-    <g class="trunk" data-life="year"><circle cx="${C}" cy="${C}" r="${R0 - 6}"/>
-      <g transform="translate(${C - 22} ${C - 36}) scale(.92)" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
-      <text x="${C}" y="${C + 26}" class="yr">${y}</text></g>
+    <g class="trunk" ${md.centerAct}><circle cx="${C}" cy="${C}" r="${R0 - 6}"/>
+      <g transform="translate(${C - 22} ${C - 36}) scale(.92)" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${$('logo').innerHTML}</g>
+      <text x="${C}" y="${C + 26}" class="yr">${esc(md.center)}</text></g>
   </svg>`;
+}
+
+function renderLife() {
+  const md = lifeModel(), z = lifeZoom(), T = dateKey(), F = lifeFocus();
+  const pct = md.t.t ? Math.round(md.t.d / md.t.t * 100) : 0;
+  const unit = ZOOMS[z].toLowerCase();
+  const hasToday = z === 0 ? F.slice(0, 4) === T.slice(0, 4) : z === 1 ? F.slice(0, 7) === T.slice(0, 7) : weekAround(F).from === weekAround(T).from;
+  const svg = lifeSVG(md);
   LIFE_ANIM = false;
   $('life').innerHTML = `<div class="life-main">
-      <div class="life-head"><button data-life="prev" title="Previous year">‹</button><b>${y}</b><button data-life="next" title="Next year">›</button>
-        <span>${yPct}% of ${year.t} goals done</span></div>
+      <div class="life-head"><button data-life="prev" title="Previous ${unit}" ${lifeStepKey(-1) ? '' : 'disabled'}>‹</button><b>${esc(md.title)}</b><button data-life="next" title="Next ${unit}" ${lifeStepKey(1) ? '' : 'disabled'}>›</button>
+        <span>${pct}% of ${md.t.t} goals done</span></div>
+      <div class="life-tools"><div class="life-zoom">
+        <button class="zb" data-life="out" title="Zoom out" ${z === 0 ? 'disabled' : ''}>−</button>
+        ${ZOOMS.map((nm, i) => `<button data-life="z" data-z="${i}" class="${i === z ? 'on' : ''}">${nm}</button>`).join('')}
+        <button class="zb" data-life="in" title="Zoom in" ${z === 2 ? 'disabled' : ''}>+</button></div>
+        ${hasToday ? '' : '<button class="life-today" data-life="today">Today</button>'}</div>
       ${svg}
       <div class="life-key"><span><i class="k full"></i>done</span><span><i class="k part"></i>some done</span><span><i class="k none"></i>to do</span><span><i class="k empty"></i>no goals</span></div>
     </div>
-    <div class="life-panel${LIFE ? ' open' : ''}">${LIFE ? lifePanel(y) : ''}</div>`;
+    <div class="life-panel${LIFE ? ' open' : ''}">${LIFE ? lifePanel() : ''}</div>`;
   if (LIFE && LIFE.w != null) { const h = $('life').querySelector('.lp-week.hl'); if (h) h.scrollIntoView({ block: 'nearest' }); }
 }
-function lifePanel(y) {
+
+function lifePanel() {
+  const y = +lifeFocus().slice(0, 4), z = lifeZoom();
   const row = (n, sub) => `<div class="lp-row${isDone(n) ? ' on' : ''}"><button class="lp-ck" data-life="tick" data-id="${n.id}">${MARK}</button>
     <span class="t">${esc(n.title)}</span>${sub ? `<span class="d">${sub}</span>` : ''}</div>`;
   const add = (key, ph) => `<input class="lp-add" data-key="${key}" placeholder="${ph}">`;
   const close = '<button class="lp-x" data-life="close" title="Close">×</button>';
+  const zoomBtn = label => z < 2 ? `<button class="lp-zoom" data-life="in">${label}</button>` : '';
+  const short = k => fmtK(k, { weekday: 'short', day: 'numeric' });
   if (LIFE.kind === 'year') {
-    const g = (S.goals[String(y)] || []).filter(n => !isSocial(n));
+    const g = ownAt(String(y));
     return `${close}<h3>${y}</h3><p class="lp-sub">Goals for the whole year</p>
       ${g.map(n => row(n)).join('') || '<p class="lp-empty">No year goals yet.</p>'}${add(String(y), '+ Add a year goal')}`;
   }
-  const key = mKey(y, LIFE.m), mg = (S.goals[key] || []).filter(n => !isSocial(n));
+  if (LIFE.kind === 'day') {
+    const d = LIFE.d, list = ownAt(d), t = tally(list.map(n => ({ n })));
+    return `${close}<h3>${fmtK(d, { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+      <p class="lp-sub">${t.t ? `${t.d} of ${t.t} done` : 'No goals this day'}</p>${zoomBtn('Zoom in to this week')}
+      ${list.map(n => row(n)).join('')}${add(d, '+ Add a goal for this day')}`;
+  }
+  if (LIFE.kind === 'week') {
+    const days = []; for (let k = LIFE.from; k <= LIFE.to; k = addDays(k, 1)) days.push(k);
+    return `${close}<h3>${fmtK(LIFE.from, { month: 'short', day: 'numeric' })} – ${fmtK(LIFE.to, { month: 'short', day: 'numeric' })}</h3>
+      <p class="lp-sub">The whole week</p>
+      ${days.map(k => { const l = ownAt(k), t = tally(l.map(n => ({ n })));
+        return `<div class="lp-week"><h4 data-life="day" data-d="${k}">${fmtK(k, { weekday: 'long' })}<span>${short(k)}${t.t ? ` · ${t.d}/${t.t}` : ''}</span></h4>
+          ${l.map(n => row(n)).join('') || '<p class="lp-empty">Nothing.</p>'}</div>`; }).join('')}`;
+  }
+  const key = mKey(y, LIFE.m), mg = ownAt(key);
   const name = new Date(y, LIFE.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  const short = k => keyDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
   const weeks = weeksOf(y, LIFE.m).map((w, i) => {
     const list = notesBetween(w.from, w.to), t = tally(list);
     return `<div class="lp-week${LIFE.w === i ? ' hl' : ''}"><h4 data-life="week" data-m="${LIFE.m}" data-w="${i}">Week ${i + 1}
         <span>${short(w.from)} – ${short(w.to)}${t.t ? ` · ${t.d}/${t.t}` : ''}</span></h4>
       ${list.map(x => row(x.n, short(x.key))).join('') || '<p class="lp-empty">Nothing this week.</p>'}</div>`;
   }).join('');
-  return `${close}<h3>${name}</h3>
+  return `${close}<h3>${name}</h3>${zoomBtn(LIFE.w != null ? `Zoom in to week ${LIFE.w + 1}` : z === 0 ? 'Zoom in to this month' : 'Zoom in to a week')}
     <h4 class="lp-h">Month goals</h4>${mg.map(n => row(n)).join('') || '<p class="lp-empty">None yet.</p>'}${add(key, '+ Add a month goal')}
     <h4 class="lp-h">Weeks</h4>${weeks}`;
 }
+
+// ---- zooming and stepping ----
+function zoomInTarget() {                            // the date to zoom toward: what you picked, else today if it's in view, else the start
+  const T = dateKey(), F = lifeFocus(), z = lifeZoom(), y = +F.slice(0, 4), L = LIFE || {};
+  const near = (from, to) => T >= from && T <= to ? T : from;
+  if (z === 0 && L.kind === 'month') {
+    if (L.w != null) { const w = weeksOf(y, L.m)[L.w]; return near(w.from, w.to); }
+    return near(mKey(y, L.m) + '-01', lastOfMonth(y, L.m));
+  }
+  if (z === 1 && L.kind === 'day') return L.d;
+  if (z === 1 && L.kind === 'month' && L.w != null) { const w = weeksOf(y, +F.slice(5, 7) - 1)[L.w]; return near(w.from, w.to); }
+  return F;
+}
+function lifeZoomTo(z) {
+  const cur = lifeZoom(); z = Math.max(0, Math.min(2, z)); if (z === cur) return;
+  if (z > cur) S.lifeFocus = zoomInTarget();
+  LIFE_ANIM = z > cur ? 'in' : 'out'; S.lifeZoom = z; LIFE = null; commit();
+}
+function lifeRange() {                               // the years you can move through: only ones with goals in them (and this year)
+  const cy = +dateKey().slice(0, 4); let lo = cy, hi = cy;
+  Object.keys(S.goals).forEach(k => {
+    if (!/^\d{4}/.test(k) || !ownAt(k).length) return;
+    const y = +k.slice(0, 4); lo = Math.min(lo, y); hi = Math.max(hi, y);
+  });
+  return [lo, hi];
+}
+function lifeStepKey(dir) {                          // where ‹ or › would go, or null when that's past the years with goals
+  const T = dateKey(), F = lifeFocus(), z = lifeZoom(); let k, end;
+  if (z === 0) { const y = +F.slice(0, 4) + dir; k = y === +T.slice(0, 4) ? T : `${y}-01-01`; end = k; }
+  else if (z === 1) { k = dateKey(new Date(+F.slice(0, 4), +F.slice(5, 7) - 1 + dir, 1)); end = k; if (k.slice(0, 7) === T.slice(0, 7)) k = T; }
+  else { k = addDays(weekAround(F).from, 7 * dir); end = addDays(k, 6); if (T >= k && T <= end) k = T; }
+  const [lo, hi] = lifeRange();
+  return +end.slice(0, 4) < lo || +k.slice(0, 4) > hi && +end.slice(0, 4) > hi ? null : k;
+}
+function lifeStep(dir) {
+  const k = lifeStepKey(dir); if (!k) return;
+  S.lifeFocus = k; LIFE = null; LIFE_ANIM = true; commit();
+}
+
 $('life').addEventListener('click', e => {
-  const b = e.target.closest('[data-life]'); if (!b) return;
-  const a = b.dataset.life, y = S.lifeYear || +dateKey().slice(0, 4);
-  if (a === 'prev' || a === 'next') { S.lifeYear = y + (a === 'next' ? 1 : -1); LIFE = null; LIFE_ANIM = true; return commit(); }
+  const b = e.target.closest('[data-life]'); if (!b || b.disabled) return;
+  const a = b.dataset.life;
+  if (a === 'prev' || a === 'next') return lifeStep(a === 'next' ? 1 : -1);
+  if (a === 'in') return lifeZoomTo(lifeZoom() + 1);
+  if (a === 'out') return lifeZoomTo(lifeZoom() - 1);
+  if (a === 'z') return lifeZoomTo(+b.dataset.z);
+  if (a === 'today') { S.lifeFocus = null; LIFE = null; LIFE_ANIM = true; return commit(); }
   if (a === 'close') { LIFE = null; return renderLife(); }
   if (a === 'year') { LIFE = { kind: 'year' }; return renderLife(); }
   if (a === 'month') { LIFE = { kind: 'month', m: +b.dataset.m, w: null }; return renderLife(); }
   if (a === 'week') { LIFE = { kind: 'month', m: +b.dataset.m, w: +b.dataset.w }; return renderLife(); }
+  if (a === 'wk') { LIFE = { kind: 'week', from: b.dataset.from, to: b.dataset.to }; return renderLife(); }
+  if (a === 'day') { LIFE = { kind: 'day', d: b.dataset.d }; return renderLife(); }
   if (a === 'tick') {
     let n = null; Object.values(S.goals).forEach(arr => (arr || []).forEach(x => { if (x.id === b.dataset.id) n = x; }));
     if (n) toggleNode(n);
   }
 });
+// double-click a month, week or day on the tree to zoom straight into it
+$('life').addEventListener('dblclick', e => {
+  const b = e.target.closest('.lifetree [data-life]'); if (!b || !['month', 'week', 'day'].includes(b.dataset.life)) return;
+  lifeZoomTo(lifeZoom() + 1);
+});
+// mouse wheel / trackpad: one zoom step per gesture
+let lifeWheelLast = 0;
+$('life').addEventListener('wheel', e => {
+  if (!e.target.closest('.lifetree') || Math.abs(e.deltaY) < 2) return;
+  e.preventDefault();
+  const now = Date.now(), fresh = now - lifeWheelLast > 300; lifeWheelLast = now;
+  if (fresh) lifeZoomTo(lifeZoom() + (e.deltaY < 0 ? 1 : -1));
+}, { passive: false });
+// two-finger pinch on phones and tablets
+const LIFE_PTS = new Map(); let lifePinch = 0;
+const lifeSpan = () => { const [p, q] = [...LIFE_PTS.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+$('life').addEventListener('pointerdown', e => {
+  if (!e.target.closest('.lifetree')) return;
+  LIFE_PTS.set(e.pointerId, [e.clientX, e.clientY]); if (LIFE_PTS.size === 2) lifePinch = lifeSpan();
+});
+$('life').addEventListener('pointermove', e => {
+  if (!LIFE_PTS.has(e.pointerId)) return;
+  LIFE_PTS.set(e.pointerId, [e.clientX, e.clientY]);
+  if (LIFE_PTS.size !== 2 || !lifePinch) return;
+  const r = lifeSpan() / lifePinch;
+  if (r > 1.3 || r < 0.77) { lifePinch = 0; lifeZoomTo(lifeZoom() + (r > 1 ? 1 : -1)); }
+});
+['pointerup', 'pointercancel'].forEach(t => $('life').addEventListener(t, e => { LIFE_PTS.delete(e.pointerId); lifePinch = 0; }));
 $('life').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || !e.target.matches('.lp-add')) return;
   const title = e.target.value.trim(); if (!title) return;
@@ -1432,6 +1755,7 @@ function toggleNode(n) {
   else S.log = S.log.filter(x => x.id !== n.id);
   commit();
 }
+var PALN = null;                                    // the note whose colour picker is open (opened with its pencil)
 board.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const rec = NOTES[el.dataset.id]; if (!rec) return;
@@ -1442,7 +1766,8 @@ board.addEventListener('click', e => {
       if (!canRemove(rec.n)) return;
       rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
     case 'due': pickDue(rec.n, el); break;
-    case 'sticky': rec.n.sticky = S.lastSticky = el.dataset.c; commit(); break;
+    case 'sticky': rec.n.sticky = S.lastSticky = el.dataset.c; PALN = null; commit(); break;
+    case 'npen': PALN = PALN === rec.n.id ? null : rec.n.id; commit(); break;
     case 'nmode': EDMODE = el.dataset.m; commit(); if (EDMODE === 'type') focusNoteText(rec.n.id); break;
     case 'nclear': if ((rec.n.ink || []).some(canRemove)) { rec.n.ink = rec.n.ink.filter(s => !canRemove(s)); commit(); } break;
     case 'ndone': EDIT = null; commit(); break;
@@ -1451,6 +1776,25 @@ board.addEventListener('click', e => {
 
 // ---- Click a note to write or draw on it ----
 let EDIT = null, EDMODE = 'type';                 // the note that's open, and Type / Draw / Erase
+// after a note grows, slide any note it now covers down below it (and so on down the column)
+function makeRoom(n, seen = new Set()) {
+  const el = board.querySelector(`.note[data-id="${n.id}"]`); if (!el || seen.has(n.id)) return false;
+  seen.add(n.id);
+  const bottom = n.by + el.offsetHeight + 16, right = n.bx + el.offsetWidth; let moved = false;
+  Object.values(NOTES).forEach(r => {
+    const o = r.n; if (r.note || o === n || o.bx == null) return;
+    const oel = board.querySelector(`.note[data-id="${o.id}"]`); if (!oel) return;
+    if (o.by > n.by && o.by < bottom && o.bx < right && o.bx + oel.offsetWidth > n.bx) {
+      o.by = snap(bottom + GRID / 2); oel.style.top = o.by + 'px'; moved = true; makeRoom(o, seen);
+    }
+  });
+  return moved;
+}// a note grows to hold its drawing: at least as tall and wide as the furthest ink (it never shrinks below its normal size)
+function inkFit(n) {
+  let w = 0, h = 0;
+  (n.ink || []).forEach(s => s.pts.forEach(([x, y]) => { if (x > w) w = x; if (y > h) h = y; }));
+  return (h ? `;min-height:${Math.ceil(h + 22)}px` : '') + (w ? `;min-width:${Math.ceil(w + 16)}px` : '');
+}
 const noteInk = n => (n.ink || []).map(s => `<path d="${pathD(s.pts)}" ${strokeAttrs(s)}/>`).join('');
 function focusNoteText(id) {
   const t = board.querySelector(`textarea.ntext[data-id="${id}"]`); if (!t) return;
@@ -1522,7 +1866,9 @@ board.addEventListener('pointerup', e => {
   e.ltNote = true;
   const d = ndraw; ndraw = null;
   if (!d.erase) (d.n.ink = d.n.ink || []).push(d.stroke);
+  const el = d.svg.closest('.note'); if (el) el.style.cssText += inkFit(d.n);   // grow right away to hold the new stroke
   persist();
+  if (el && !d.erase && makeRoom(d.n)) commit();
 });
 board.addEventListener('keydown', e => {
   if (!e.target.classList.contains('additem') || e.key !== 'Enter') return;
@@ -1563,7 +1909,7 @@ function pickDue(n, el) {
 dueInput.addEventListener('change', () => { if (dueNote) { dueNote.due = dueInput.value || null; commit(); } });
 $('newNoteBtn').onclick = () => {
   S.boardMode = 'mine';
-  const T = dateKey(), c = mk('New note');
+  const T = dateKey(), c = mk('Objective');
   c.start = T; c.sticky = S.lastSticky || null;   // new notes use the last color you picked
   (S.goals[T] = S.goals[T] || []).push(c);
   commit();
@@ -1581,7 +1927,7 @@ tray.addEventListener('pointerdown', e => {
   const g = document.createElement('div');
   g.className = 'note dragging ghostnote';
   g.style.cssText = `left:${e.clientX - 115}px;top:${e.clientY - 22}px;--n:${pad.dataset.c};--tilt:-2deg`;
-  g.innerHTML = '<div class="ntitle">New note</div>';
+  g.innerHTML = '<div class="ntitle">Objective</div>';
   document.body.appendChild(g);
   pdrag = { g, c: pad.dataset.c };
   $('trayWrap').classList.add('away');
@@ -1599,7 +1945,7 @@ tray.addEventListener('pointerup', e => {
   const r = board.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top + 20 || e.clientY > r.bottom) return;   // dropped off the board
   S.boardMode = 'mine';
-  const T = dateKey(), n = mk('New note');
+  const T = dateKey(), n = mk('Objective');
   n.start = T; n.sticky = S.lastSticky = c;
   n.bx = Math.max(0, snap(e.clientX - r.left + board.scrollLeft - 115));
   n.by = Math.max(0, snap(e.clientY - r.top + board.scrollTop - 22));
@@ -1634,6 +1980,7 @@ board.addEventListener('pointermove', e => {
     ndrag.lifted = true;
     ndrag.el.classList.remove('placed');
     ndrag.el.classList.add('dragging');
+    document.body.classList.add('ndrag');
   }
   ndrag.el.style.left = Math.max(0, ndrag.ox + dx) + 'px';     // follows the hand smoothly while lifted
   ndrag.el.style.top = Math.max(0, ndrag.oy + dy) + 'px';
@@ -1641,19 +1988,30 @@ board.addEventListener('pointermove', e => {
   const t = $('trash'), over = overTrash(e);
   t.classList.add('show'); t.classList.toggle('hot', over); t.classList.toggle('no', !canRemove(ndrag.n));
   ndrag.el.classList.toggle('trashing', over && canRemove(ndrag.n));
+  // done checkmark on the other side: drop a finished note there to take it off the board
+  const ok = overBin('doneBin', e);
+  $('doneBin').classList.add('show'); $('doneBin').classList.toggle('hot', ok);
+  ndrag.el.classList.toggle('finishing', ok);
 });
-function overTrash(e) {
-  const r = $('trash').getBoundingClientRect(), pad = 30;
-  return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad;
+function overBin(id, e) {
+  const r = $(id).getBoundingClientRect(), pad = 30;
+  return r.width > 0 && e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad;
 }
-function hideTrash() { $('trash').classList.remove('show', 'hot', 'no'); }
+const overTrash = e => overBin('trash', e);
+function hideTrash() { $('trash').classList.remove('show', 'hot', 'no'); $('doneBin').classList.remove('show', 'hot'); document.body.classList.remove('ndrag'); }
 board.addEventListener('pointerup', e => {
   if (!ndrag) return;
   const { el, n, lifted, ox, oy, sx, sy } = ndrag; ndrag = null;
   e.ltNote = true;                                   // this click was on a note: don't close it
   if (!lifted) return openNote(n);                   // a click (not a drag) opens the note for writing / drawing
-  const inBin = overTrash(e), binned = inBin && canRemove(n);
+  const inBin = overTrash(e), binned = inBin && canRemove(n), finished = !inBin && overBin('doneBin', e);
   hideTrash();
+  if (finished) {                                    // dropped on the checkmark: done, and off the board (it's on the Calendar)
+    if (EDIT === n.id) EDIT = null;
+    n.off = 1;
+    toast('Done! It’s on your Calendar.');
+    return isDone(n) ? commit() : toggleNode(n);
+  }
   if (inBin && !binned) {                            // not yours to remove: it slides back where it was
     toast('Only the person who added this note can remove it.');
     el.style.transition = 'left .25s ease-out, top .25s ease-out, transform .35s ease';
@@ -1680,6 +2038,16 @@ board.addEventListener('pointerup', e => {
 });
 
 // ---------- Calendar: a summary page for each month ----------
+// sticky notes that aren't done yet: they show on every day from their start until today (or their target date, if that's later)
+function ongoingNotes() {
+  const T = dateKey(), out = [];
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => (S.goals[k] || []).forEach(n => {
+    if (isDone(n)) return;
+    const from = n.start || k, to = n.due && n.due > T ? n.due : T;
+    if (from <= to) out.push({ n, from, to });
+  }));
+  return out;
+}
 function renderCal() {
   const T = dateKey(), m = S.calMonth || T.slice(0, 7);
   const [y, mo] = m.split('-').map(Number);
@@ -1703,18 +2071,23 @@ function renderCal() {
       <button data-cal="1" title="Next month">›</button></div>
     ${S.theme && S.theme.cal === 'seasonal' ? `<div class="season">${SEASONS[seasonOf(m)].name}</div>` : ''}
     <div class="calsum"><b>${done.length}</b> notes finished · <b>${items}</b> items checked · <b>${open.length}</b> still open
-      ${monthGoals.length ? ` · monthly goals <b>${monthGoals.filter(isDone).length}/${monthGoals.length}</b>` : ''}</div>`;
+      ${monthGoals.length ? ` · monthly goals <b>${monthGoals.filter(isDone).length}/${monthGoals.length}</b>` : ''}
+      <button class="calimp-btn" data-calimp="open">${gOn() || oOn() ? [gOn() && 'Google', oOn() && 'Outlook'].filter(Boolean).join(' + ') + ' ✓' : GOOGLE_CLIENT_ID || MS_CLIENT_ID ? '+ Connect calendar' : '+ Import Google Calendar'}</button></div>${calImportBox()}`;
 
   // Month grid: Sunday → Saturday, padded with the neighbouring months' days
   const startDow = new Date(y, mo - 1, 1).getDay(), daysIn = new Date(y, mo, 0).getDate();
   const weeks = Math.ceil((startDow + daysIn) / 7);
+  const EV = evOn(dateKey(new Date(y, mo - 1, 1 - startDow)), dateKey(new Date(y, mo - 1, weeks * 7 - startDow)));
+  const ONG = ongoingNotes();
   html += '<div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('');
   for (let i = 0; i < weeks * 7; i++) {
     const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
-    const notes = byDay[k] || [];
-    const chips = notes.slice(0, 3).map(n => `<div class="chip" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
-    const more = notes.length > 3 ? `<div class="more">+${notes.length - 3} more</div>` : '';
-    const openTxt = openByDay[k] && k <= T ? `<div class="opencount">${openByDay[k]} still open</div>` : '';
+    const ong = ONG.filter(o => o.from <= k && k <= o.to).map(o => o.n);   // notes still going: on every day from their start
+    const notes = (byDay[k] || []).concat(ong), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
+    const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
+    const hidden = evs.length - evShow.length + Math.max(0, notes.length - room);
+    const more = hidden > 0 ? `<div class="more">+${hidden} more</div>` : '';
+    const openTxt = '';
     html += `<div class="cell${inMonth ? '' : ' out'}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}">
       <span class="num">${date.getDate()}</span>${chips}${more}${openTxt}</div>`;
   }
@@ -1725,21 +2098,509 @@ function renderCal() {
   html += '<div class="detail">';
   if (sel) {
     const list = byDay[sel] || [];
-    html += `<h3>${dayTitle(sel)}</h3>` + (list.length ? `<div class="minis">${list.map(n => mini(n)).join('')}</div>`
+    const evs = EV[sel] || evOn(sel, sel)[sel] || [];
+    html += `<h3>${dayTitle(sel)}</h3>` + (evs.length ? `<div class="evlist">${evs.map(e => `<div class="ev${e.b ? ' bday' : ''}"><span class="tm">${e.b ? '🎂' : e.tm || 'All day'}</span>${esc(e.t)}</div>`).join('')}</div>` : '') + (list.length ? `<div class="minis">${list.map(n => mini(n)).join('')}</div>`
       : '<p class="cal-empty">Nothing finished this day. Finished sticky notes land here.</p>');
   } else html += '<p class="cal-empty">Click a day to see what you finished.</p>';
   if (monthGoals.length) html += `<h4>This month's goals</h4><div class="minis">${monthGoals.map(n => mini(n, isDone(n) ? '' : 'open')).join('')}</div>`;
   html += `</div><svg class="inklayer" data-key="cal:${m}">${inkInner('cal:' + m)}</svg></div>`;
+  if (DAYVIEW) html += dayViewHTML(DAYVIEW, byDay, EV, ONG);
   $('cal').innerHTML = html;
 }
+// ---- A day, full screen: tap a day on the Calendar to see its sticky notes at full size ----
+var DAYVIEW = null, DV_ANIM = false;               // DV_ANIM: fade in only when a day is first opened
+function staticNote(n) {                             // a sticky note as it looked on the Board (not editable here)
+  const items = (n.children || []).map(c => `<div class="item${isDone(c) ? ' on' : ''}"><span class="box">${MARK}</span><span class="it"><span class="sx">${esc(c.title)}</span></span></div>`).join('');
+  const end = isDone(n) ? `Done ${shortDate(n.doneAt || dateKey())}` : n.due ? `Target ${shortDate(n.due)}` : '';
+  return `<div class="note still${isDone(n) ? ' done' : ''}" style="--tilt:${tilt(n.id)}deg;${noteBg(n)}${inkFit(n)}">
+    <div class="dates"><span>${n.start ? `Start ${shortDate(n.start)}` : ''}</span><span>${end}</span></div>
+    <div class="ntitle">${esc(n.title)}</div>${items ? `<div class="items">${items}</div>` : ''}
+    ${n.text ? `<div class="ntext">${esc(n.text)}</div>` : ''}
+    ${n.au && n.au !== myId() ? `<div class="addedby">– ${esc(F.names[n.au] || 'friend')}</div>` : ''}
+    <svg class="nink">${noteInk(n)}</svg></div>`;
+}
+function dayViewHTML(k, byDay, EV, ONG) {
+  const fin = byDay[k] || [], open = ONG.filter(o => o.from <= k && k <= o.to).map(o => o.n), evs = EV[k] || evOn(k, k)[k] || [];
+  const sec = (title, list) => list.length ? `<h4>${title}</h4><div class="dv-notes">${list.map(staticNote).join('')}</div>` : '';
+  const anim = DV_ANIM; DV_ANIM = false;
+  return `<div class="dayview${anim ? ' anim' : ''}" data-dv="bg"><div class="dv-card">
+    <div class="dv-head"><button data-dv="prev" title="Previous day">‹</button><h2>${dayTitle(k)}</h2><button data-dv="next" title="Next day">›</button></div>
+    <button class="dv-x" data-dv="close" title="Close">×</button>
+    <div class="evlist">${evs.map(e => `<div class="ev${e.b ? ' bday' : ''}"><span class="tm">${e.b ? '🎂' : e.tm || 'All day'}</span><span class="et">${esc(e.t)}</span>${e.g ? '<i class="gtag">Google</i>' : e.o ? '<i class="gtag">Outlook</i>' : e.pend && (gOn() || oOn()) ? `<i class="gtag">to ${gOn() ? 'Google' : 'Outlook'}</i>` : ''}${e.ro ? '' : `<button class="ev-x" data-dv="evdel" data-key="${esc(e.key)}" title="Remove event">×</button>`}</div>`).join('')}
+      <form class="dv-add"><input name="t" placeholder="+ Add an event" maxlength="120" autocomplete="off"><input name="tm" type="time" title="Time (optional)"><button>Add</button></form></div>
+    ${sec(`Finished${fin.length > 1 ? ` · ${fin.length}` : ''}`, fin)}
+    ${sec('Ongoing', open)}
+    ${!fin.length && !open.length && !evs.length ? '<p class="cal-empty">Nothing on this day yet. Finished sticky notes land here.</p>' : ''}
+  </div></div>`;
+}
+$('cal').addEventListener('submit', e => {
+  if (!e.target.matches('.dv-add')) return;
+  e.preventDefault();
+  const f = e.target, title = f.t.value.trim(); if (!title || !DAYVIEW) return;
+  const key = 'app:' + uid();
+  S.events = evList().concat({ id: key, key, t: title.slice(0, 120), d: DAYVIEW, tm: f.tm.value || null, r: null, pend: 1 });   // pend: still to send to Google
+  commit(); gSoon(300); oSoon(300);
+  const i = $('cal').querySelector('.dv-add input[name=t]'); if (i) i.focus();
+});
+function dayViewGo(k) { if (!DAYVIEW) DV_ANIM = true; DAYVIEW = k; S.calSel = k; S.calMonth = k.slice(0, 7); commit(); }
+document.addEventListener('keydown', e => {
+  if (!DAYVIEW || !isCal()) return;
+  if (e.key === 'Escape') { DAYVIEW = null; renderCal(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dayViewGo(addDays(DAYVIEW, e.key === 'ArrowLeft' ? -1 : 1));
+});
 $('cal').addEventListener('click', e => {
+  const ib = e.target.closest('[data-calimp]');
+  if (ib) { const a = ib.dataset.calimp; if (a === 'clear') S.events = evList().filter(e => e.g || e.pend || String(e.key).startsWith('app:')); CALIMP = a === 'open' ? !CALIMP : false; return commit(); }
+  const dv = e.target.closest('[data-dv]');
+  if (dv) {
+    const a = dv.dataset.dv;
+    if (a === 'bg' && e.target !== dv) return;                 // clicks inside the card don't close it
+    if (a === 'evdel') {
+      const ev = evList().find(x => x.key === dv.dataset.key); if (!ev || ev.ro) return;
+      if (ev.g) { S.gcal = S.gcal || {}; (S.gcal.del = S.gcal.del || []).push({ cal: ev.cal, id: ev.gid }); }
+      if (ev.o) { S.ocal = S.ocal || {}; (S.ocal.del = S.ocal.del || []).push({ id: ev.gid, key: ev.key }); }
+      S.events = evList().filter(x => x !== ev); commit(); oSoon(300); return gSoon(300);
+    }
+    if (a === 'prev' || a === 'next') return dayViewGo(addDays(DAYVIEW, a === 'next' ? 1 : -1));
+    DAYVIEW = null; return renderCal();
+  }
   const cell = e.target.closest('[data-day]');
-  if (cell) { S.calSel = cell.dataset.day; S.calMonth = cell.dataset.day.slice(0, 7); return commit(); }
+  if (cell) return dayViewGo(cell.dataset.day);
   const b = e.target.closest('[data-cal]'); if (!b) return;
   const [y, mo] = (S.calMonth || dateKey().slice(0, 7)).split('-').map(Number);
   const d = new Date(y, mo - 1 + Number(b.dataset.cal), 1);
   S.calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; S.calSel = null; commit();
 });
+
+// ---------- Imported calendars: Google Calendar (.ics, or the .zip Google exports) and Google Contacts birthdays (.vcf) ----------
+var CALIMP = false;                                  // the import box on the Calendar page is open
+const evList = () => S.events || [];
+const leapY = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+function evOn(from, to) {                            // imported events that happen between two dates → { 'YYYY-MM-DD': [event, …] }
+  const out = {};
+  const put = (k, e) => { if (k >= from && k <= to && !(e.x || []).includes(k)) (out[k] = out[k] || []).push(e); };
+  evList().forEach(e => {
+    const r = e.r; if (!r) return put(e.d, e);
+    if (e.d > to) return;
+    const end = r.u && r.u < to ? r.u : to; let n = 0, guard = 0;
+    const take = k => { if (k > end) return false; if (k >= e.d) { if (r.c && ++n > r.c) return false; put(k, e); } return true; };
+    if (r.f === 'Y') {
+      for (let y = +e.d.slice(0, 4); guard++ < 600; y += r.i) { const k = y + e.d.slice(4); if (k.endsWith('02-29') && !leapY(y)) continue; if (!take(k)) break; }
+    } else if (r.f === 'M') {
+      const [y0, m0, d0] = e.d.split('-').map(Number);
+      for (let i = 0; guard++ < 3000; i += r.i) { const dt = new Date(y0, m0 - 1 + i, d0); if (dt.getDate() !== d0) continue; if (!take(dateKey(dt))) break; }
+    } else if (r.f === 'W') {
+      const by = (r.by && r.by.length ? r.by : [keyDate(e.d).getDay()]).slice().sort();
+      for (let w = addDays(e.d, -keyDate(e.d).getDay()), go = true; go && guard++ < 3000; w = addDays(w, 7 * r.i)) for (const dow of by) if (!take(addDays(w, dow))) { go = false; break; }
+    } else if (r.f === 'D') {
+      for (let k = e.d; guard++ < 8000; k = addDays(k, r.i)) if (!take(k)) break;
+    }
+  });
+  Object.values(out).forEach(l => l.sort((a, b) => (a.tm || '').localeCompare(b.tm || '')));
+  return out;
+}
+function icsDate(v) {
+  const m = String(v).match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d*(Z)?)?/); if (!m) return null;
+  if (!m[4]) return { d: `${m[1]}-${m[2]}-${m[3]}`, tm: null };
+  const dt = m[6] ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])) : new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5]);
+  return { d: dateKey(dt), tm: `${pad(dt.getHours())}:${pad(dt.getMinutes())}` };
+}
+function parseICS(txt) {
+  const out = [], unesc = s => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim();
+  let ev = null;
+  for (const ln of txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
+    if (ln === 'BEGIN:VEVENT') { ev = { x: [] }; continue; }
+    if (ln === 'END:VEVENT') { if (ev && ev.d && ev.t && !ev.cancel) out.push(ev); ev = null; continue; }
+    if (!ev) continue;
+    const i = ln.indexOf(':'); if (i < 0) continue;
+    const name = ln.slice(0, i).split(';')[0].toUpperCase(), val = ln.slice(i + 1);
+    if (name === 'SUMMARY') ev.t = unesc(val).slice(0, 120);
+    else if (name === 'UID') ev.uid = val;
+    else if (name === 'DTSTART') { const x = icsDate(val); if (x) { ev.d = x.d; ev.tm = x.tm; } }
+    else if (name === 'STATUS' && /CANCELLED/i.test(val)) ev.cancel = 1;
+    else if (name === 'RECURRENCE-ID') { const x = icsDate(val); if (x) ev.rid = x.d; }   // one moved or changed occurrence of a repeating event
+    else if (name === 'EXDATE') val.split(',').forEach(v => { const x = icsDate(v); if (x) ev.x.push(x.d); });
+    else if (name === 'RRULE') {
+      const p = Object.fromEntries(val.split(';').map(s => s.split('=')));
+      const f = { YEARLY: 'Y', MONTHLY: 'M', WEEKLY: 'W', DAILY: 'D' }[p.FREQ]; if (!f) continue;
+      ev.r = { f, i: +p.INTERVAL || 1 };
+      if (p.UNTIL) { const u = icsDate(p.UNTIL); if (u) ev.r.u = u.d; }
+      if (p.COUNT) ev.r.c = +p.COUNT;
+      if (p.BYDAY && f === 'W') ev.r.by = p.BYDAY.split(',').map(s => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'].indexOf(s.slice(-2))).filter(n => n >= 0);
+    }
+  }
+  const master = {}; out.forEach(e => { if (!e.rid && e.uid) master[e.uid] = e; });
+  out.forEach(e => { if (e.rid && master[e.uid]) master[e.uid].x.push(e.rid); });   // the moved one replaces that day of the repeat
+  return out;
+}
+function parseVCF(txt) {                             // Google Contacts export: each contact with a birthday becomes a yearly birthday
+  const out = [];
+  txt.replace(/\r?\n[ \t]/g, '').split(/BEGIN:VCARD/i).forEach(card => {
+    const fn = (card.match(/^FN[^:\r\n]*:(.+)$/mi) || [])[1], bd = (card.match(/^BDAY[^:\r\n]*:(.+)$/mi) || [])[1];
+    if (!fn || !bd) return;
+    const m = bd.trim().match(/^(\d{4}|--)-?(\d\d)-?(\d\d)/); if (!m) return;
+    const name = fn.trim().replace(/\\([,;\\])/g, '$1').slice(0, 80);
+    out.push({ t: `${name}'s birthday`, d: `${m[1] === '--' ? 2000 : m[1]}-${m[2]}-${m[3]}`, tm: null, r: { f: 'Y', i: 1 }, b: 1, uid: `bday:${name}:${m[2]}${m[3]}`, x: [] });
+  });
+  return out;
+}
+async function unzipTexts(buf) {                     // the .ics / .vcf files inside a .zip
+  const v = new DataView(buf), out = [];
+  let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  let p = v.getUint32(e + 16, true);
+  for (let i = 0, n = v.getUint16(e + 10, true); i < n && v.getUint32(p, true) === 0x02014b50; i++) {
+    const method = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true);
+    const lo = v.getUint32(p + 42, true), name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl));
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (!/\.(ics|vcf)$/i.test(name) || (method !== 0 && method !== 8)) continue;
+    let data = new Uint8Array(buf, lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), size);
+    if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    out.push({ name, text: new TextDecoder().decode(data) });
+  }
+  return out;
+}
+async function importCalFiles(files) {
+  let evs = [];
+  for (const f of files) {
+    try {
+      const parts = /\.zip$/i.test(f.name) ? await unzipTexts(await f.arrayBuffer()) : [{ name: f.name, text: await f.text() }];
+      parts.forEach(x => { evs = evs.concat(/BEGIN:VCARD/i.test(x.text) ? parseVCF(x.text) : parseICS(x.text)); });
+    } catch (err) { toast(`Couldn't read ${f.name}`); }
+  }
+  if (!evs.length) return toast('No events or birthdays found in that file');
+  const list = evList().slice(), at = new Map(list.map((e, i) => [e.key, i]));
+  let n = 0, b = 0;
+  evs.forEach(e => {
+    const key = e.uid ? e.uid + (e.rid ? '@' + e.rid : '') : `ev:${e.t}:${e.d}`;
+    const bday = e.b || (e.r && e.r.f === 'Y' && !e.tm && /birthday|bday/i.test(e.t));
+    const rec = { id: uid(), key, t: e.t, d: e.d, tm: e.tm || null, r: e.r || null, ...(e.x.length ? { x: e.x } : {}), ...(bday ? { b: 1 } : {}) };
+    if (at.has(key)) list[at.get(key)] = { ...rec, id: list[at.get(key)].id }; else { at.set(key, list.length); list.push(rec); }
+    bday ? b++ : n++;
+  });
+  S.events = list; CALIMP = false; commit();
+  toast(`Imported ${n} event${n === 1 ? '' : 's'}${b ? ` and ${b} birthday${b === 1 ? '' : 's'}` : ''}`);
+}
+const evChip = e => `<div class="evchip${e.b ? ' bday' : ''}" title="${esc(e.t)}">${e.b ? '🎂 ' : e.tm ? `<i>${e.tm}</i> ` : ''}${esc(e.t)}</div>`;
+function calImportBox() {
+  if (!CALIMP) return '';
+  const fromFile = e => !e.g && !e.o && !e.pend && !String(e.key).startsWith('app:'), k = evList().filter(fromFile).length;
+  const live = GOOGLE_CLIENT_ID || MS_CLIENT_ID;
+  return `<div class="calimp"><button class="calimp-x" data-calimp="close" title="Close">×</button>
+    ${live ? `<b>Connect your calendars</b>
+    <p class="g-sub">Your events and birthdays show here. Events you add or remove here change there too, and your sticky notes show in a “Life Tracker” calendar.</p>
+    ${GOOGLE_CLIENT_ID ? `<div class="g-row"><span class="g-name">Google</span>${gStatusHTML()}</div>` : ''}
+    ${MS_CLIENT_ID ? `<div class="g-row"><span class="g-name">Outlook</span>${oStatusHTML()}</div>` : ''}
+    <hr class="calimp-hr"><b>Or bring in a Google file</b>` : '<b>Bring in your Google Calendar</b>'}
+    <ol><li><b>Events:</b> in Google Calendar open <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noopener">Settings → Import &amp; export → Export</a>. It downloads a .zip.</li>
+      <li><b>Birthdays:</b> in <a href="https://contacts.google.com/" target="_blank" rel="noopener">Google Contacts</a> choose Export → vCard. It downloads a .vcf.</li>
+      <li>Choose those files here. You can pick both at once.</li></ol>
+    <div class="calimp-row"><label class="calimp-pick">Choose files<input type="file" accept=".ics,.zip,.vcf,text/calendar,text/vcard" multiple hidden></label>
+      ${k ? `<button class="calimp-clear" data-calimp="clear">Remove ${k} imported</button>` : ''}</div>
+    <p class="calimp-note">Imported events show on your Calendar and Home. Importing again updates them rather than adding copies.</p></div>`;
+}
+$('cal').addEventListener('change', e => {
+  if (e.target.matches('.calimp input[type=file]') && e.target.files.length) importCalFiles([...e.target.files]);
+});
+
+// ---------- Google Calendar sync: connect your Google account. Google events come in; events you add or remove here go to Google;
+// your sticky notes show in a "Life Tracker" calendar in Google (from their start until they're done) ----------
+const GOOGLE_CLIENT_ID = window.LT_GOOGLE_CLIENT_ID || '964448683247-qo44kr1v4ojflr2hkv49d5fhp76lobkg.apps.googleusercontent.com';   // Google Cloud → Credentials → OAuth client ID (Web app). Public, not a secret.
+const G = { token: null, exp: 0, busy: false, err: '', client: null, timer: null };
+const gOn = () => !!(S.gcal && S.gcal.on);
+const gReady = () => !!G.token && Date.now() < G.exp - 60000;
+const gTokKey = () => 'lifeTracker.gtoken.' + (myId() || 'me');
+const enc = encodeURIComponent;
+(function gRestore() { try { const x = JSON.parse(localStorage.getItem(gTokKey()) || 'null'); if (x && x.exp > Date.now()) { G.token = x.t; G.exp = x.exp; } } catch {} })();
+function gLoad() {
+  return new Promise((ok, no) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return ok();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = ok; s.onerror = () => no(new Error('Could not reach Google')); document.head.appendChild(s);
+  });
+}
+async function gConnect() {                          // from a tap: Google opens its own small window to ask
+  if (!GOOGLE_CLIENT_ID) { G.err = 'Google sign-in isn’t set up for this site yet.'; return gUI(); }
+  try { await gLoad(); } catch (e) { G.err = e.message; return gUI(); }
+  if (!G.client) G.client = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/calendar', callback: () => {} });
+  G.client.callback = r => {
+    if (!r || r.error) { G.err = r && r.error === 'access_denied' ? 'Google access wasn’t allowed.' : 'Couldn’t connect to Google.'; return gUI(); }
+    G.token = r.access_token; G.exp = Date.now() + (+r.expires_in || 3600) * 1000; G.err = '';
+    try { localStorage.setItem(gTokKey(), JSON.stringify({ t: G.token, exp: G.exp })); } catch {}
+    S.gcal = { ...(S.gcal || {}), on: true }; S.gcalAsked = 1; persist(); toast('Google Calendar connected'); gSync();
+  };
+  G.client.requestAccessToken({ prompt: gOn() ? '' : 'consent', ...(S.gcal && S.gcal.email ? { login_hint: S.gcal.email } : {}) });
+}
+function gDisconnect() {
+  if (G.token && window.google && google.accounts && google.accounts.oauth2) try { google.accounts.oauth2.revoke(G.token, () => {}); } catch {}
+  G.token = null; G.exp = 0; try { localStorage.removeItem(gTokKey()); } catch {}
+  S.events = evList().filter(e => !e.g); S.gcal = { on: false }; commit(); toast('Google Calendar disconnected');
+}
+async function gApi(path, opt = {}) {
+  if (!gReady()) throw new Error('reconnect');
+  const r = await fetch('https://www.googleapis.com/calendar/v3' + path, { ...opt, headers: { Authorization: 'Bearer ' + G.token, 'Content-Type': 'application/json' } });
+  if (r.status === 401) { G.token = null; throw new Error('reconnect'); }
+  if (r.status === 204 || (opt.method === 'DELETE' && (r.status === 404 || r.status === 410))) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error((j.error && j.error.message) || r.statusText); e.status = r.status; throw e; }
+  return j;
+}
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+function gWhen(d, tm, plusMin = 0) {                 // { dateTime, timeZone } in your own time zone
+  const x = new Date(`${d}T${tm}:00`); x.setMinutes(x.getMinutes() + plusMin);
+  return { dateTime: `${dateKey(x)}T${pad(x.getHours())}:${pad(x.getMinutes())}:00`, timeZone: TZ };
+}
+function gToEv(e, c) {
+  let d, tm = null;
+  if (e.start.date) d = e.start.date;
+  else { const x = new Date(e.start.dateTime); d = dateKey(x); tm = `${pad(x.getHours())}:${pad(x.getMinutes())}`; }
+  const b = e.eventType === 'birthday' || /#contacts@/.test(c.id);
+  const key = `g:${c.id}:${e.id}`;
+  return { id: key, key, t: (e.summary || '(no title)').slice(0, 120), d, tm, r: null, g: 1, gid: e.id, cal: c.id,
+    ...(b ? { b: 1 } : {}), ...(b || c.accessRole === 'reader' || c.accessRole === 'freeBusyReader' ? { ro: 1 } : {}) };
+}
+const hexId = s => 'lt' + [...s].map(ch => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');   // a Google event id made from the note's id
+function noteEventBody(n, k) {
+  const T = dateKey(), done = isDone(n), from = n.start || k;
+  let to = done ? (n.doneAt || from) : (n.due && n.due > T ? n.due : T); if (to < from) to = from;
+  const lines = (n.children || []).map(c => `${isDone(c) ? '☑' : '☐'} ${c.title}`);
+  if (n.text) lines.push('', n.text);
+  return { summary: (done ? '✓ ' : '') + n.title, description: lines.join('\n'), start: { date: from }, end: { date: addDays(to, 1) },
+    transparency: 'transparent', status: 'confirmed' };
+}
+async function gPushEvents() {                       // events you added or removed in Life Tracker → Google
+  const st = S.gcal;
+  st.del = st.del || [];
+  for (const x of st.del.slice()) { await gApi(`/calendars/${enc(x.cal)}/events/${enc(x.id)}`, { method: 'DELETE' }); st.del.splice(st.del.indexOf(x), 1); }
+  for (const e of evList().filter(e => e.pend)) {
+    const body = { summary: e.t, ...(e.tm ? { start: gWhen(e.d, e.tm), end: gWhen(e.d, e.tm, 60) } : { start: { date: e.d }, end: { date: addDays(e.d, 1) } }) };
+    const r = await gApi('/calendars/primary/events', { method: 'POST', body: JSON.stringify(body) });
+    const key = `g:${st.email}:${r.id}`;
+    Object.assign(e, { g: 1, gid: r.id, cal: st.email, key, id: key }); delete e.pend;
+  }
+}
+async function gPushNotes() {                        // your sticky notes → the "Life Tracker" calendar in Google
+  const st = S.gcal, have = {}, want = {};
+  let page = '';
+  do {
+    const j = await gApi(`/calendars/${enc(st.lt)}/events?maxResults=2500${page ? '&pageToken=' + page : ''}`);
+    (j.items || []).forEach(e => { have[e.id] = e; }); page = j.nextPageToken;
+  } while (page);
+  const since = addDays(dateKey(), -365);
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => (S.goals[k] || []).forEach(n => {
+    if (isSocial(n) || (isDone(n) && (n.doneAt || k) < since)) return;
+    const body = noteEventBody(n, k), h = stable(body);
+    want[hexId(n.id)] = { ...body, extendedProperties: { private: { h } } };
+  }));
+  for (const [id, body] of Object.entries(want)) {
+    const old = have[id];
+    if (old && old.status !== 'cancelled' && old.extendedProperties && old.extendedProperties.private && old.extendedProperties.private.h === body.extendedProperties.private.h) continue;
+    if (!old) {
+      try { await gApi(`/calendars/${enc(st.lt)}/events`, { method: 'POST', body: JSON.stringify({ id, ...body }) }); continue; }
+      catch (e) { if (e.status !== 409) throw e; }     // it was there once (maybe deleted): update it instead
+    }
+    await gApi(`/calendars/${enc(st.lt)}/events/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  for (const id of Object.keys(have)) if (!want[id] && id.startsWith('lt') && have[id].status !== 'cancelled')
+    await gApi(`/calendars/${enc(st.lt)}/events/${id}`, { method: 'DELETE' });
+}
+async function gSync() {
+  if (!gOn() || VIEW || G.busy) return gUI();
+  if (!gReady()) { G.err = 'reconnect'; return gUI(); }
+  G.busy = true; gUI();
+  try {
+    const st = S.gcal;
+    st.email = (await gApi('/calendars/primary')).id;
+    const list = (await gApi('/users/me/calendarList')).items || [];
+    let lt = list.find(c => c.id === st.lt) || list.find(c => c.summary === 'Life Tracker' && c.accessRole === 'owner');
+    if (!lt) lt = await gApi('/calendars', { method: 'POST', body: JSON.stringify({ summary: 'Life Tracker', description: 'Sticky notes from Life Tracker', timeZone: TZ }) });
+    st.lt = lt.id;
+    await gPushEvents();
+    // what's in Google now: the calendars you show there (not the Life Tracker one), from 6 months back to a year ahead
+    const from = new Date(), to = new Date(); from.setMonth(from.getMonth() - 6); to.setFullYear(to.getFullYear() + 1);
+    const got = [];
+    for (const c of list.filter(c => c.id !== st.lt && (c.selected || c.primary))) {
+      let page = '';
+      do {
+        const j = await gApi(`/calendars/${enc(c.id)}/events?singleEvents=true&maxResults=2500&timeMin=${enc(from.toISOString())}&timeMax=${enc(to.toISOString())}${page ? '&pageToken=' + page : ''}`);
+        (j.items || []).forEach(e => { if (e.status !== 'cancelled' && e.start) got.push(gToEv(e, c)); }); page = j.nextPageToken;
+      } while (page);
+    }
+    const gone = new Set(st.del.map(x => `g:${x.cal}:${x.id}`));
+    S.events = evList().filter(e => !e.g).concat(got.filter(e => !gone.has(e.key)));
+    await gPushNotes();
+    st.last = Date.now(); G.err = '';
+  } catch (e) { G.err = e.message === 'reconnect' ? 'reconnect' : e.message; }
+  G.busy = false; persist(); if (isCal() || isHome()) render(); else gUI();
+}
+function gSoon(ms = 4000) { if (gOn() && gReady() && !VIEW) { clearTimeout(G.timer); G.timer = setTimeout(gSync, ms); } }
+setInterval(() => { if (!document.hidden) gSoon(10); }, 5 * 60 * 1000);   // pick up changes made in Google every few minutes
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gSoon(500); });
+function gUI() { if (isCal()) renderCal(); else if (isHome()) renderHome(); }
+function gStatusHTML() {                             // the Google line in the Calendar box and on Home
+  const ago = S.gcal && S.gcal.last ? Math.round((Date.now() - S.gcal.last) / 60000) : null;
+  if (!gOn()) return `<button class="g-btn" data-g="connect"><b>G</b> Connect Google Calendar</button>${G.err ? `<p class="g-err">${esc(G.err)}</p>` : ''}`;
+  if (!gReady() || G.err === 'reconnect') return `<button class="g-btn" data-g="connect"><b>G</b> Reconnect Google</button><p class="g-note">Google asks again about once an hour.</p>`;
+  return `<div class="g-on"><span class="g-dot${G.busy ? ' busy' : ''}"></span>${G.busy ? 'Syncing…' : `Synced with ${esc(S.gcal.email || 'Google')}${ago != null ? ` · ${ago < 1 ? 'just now' : ago + ' min ago'}` : ''}`}
+    <button data-g="sync">Sync now</button><button data-g="off">Disconnect</button></div>${G.err ? `<p class="g-err">${esc(G.err)}</p>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const a = b.dataset.g;
+  if (a === 'connect') gConnect();
+  else if (a === 'sync') { G.err = ''; gSync(); }
+  else if (a === 'off') gDisconnect();
+  else if (a === 'later') { S.gcalAsked = 1; commit(); }
+});
+
+// ---------- Outlook calendar sync (Outlook.com / Microsoft 365), the same idea as Google: events come in, your changes go out,
+// sticky notes show in a "Life Tracker" calendar in Outlook. Sign-in is Microsoft's own (MSAL), which keeps you signed in ----------
+const MS_CLIENT_ID = window.LT_MS_CLIENT_ID || '';   // Azure portal → App registrations → Application (client) ID. Public, not a secret.
+const O = { app: null, account: null, token: null, exp: 0, busy: false, err: '', timer: null };
+const O_SCOPES = ['Calendars.ReadWrite', 'User.Read'];
+const LTPROP = 'String {7d1c6f43-2b9e-4c8a-9e51-3f0a6b2d8c11} Name lifeTrackerNote';   // tags our note events in Outlook
+const oOn = () => !!(S.ocal && S.ocal.on);
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+function oLoad() {
+  return new Promise((ok, no) => {
+    if (window.msal && msal.PublicClientApplication) return ok();
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js';
+    s.onload = ok; s.onerror = () => no(new Error('Could not reach Microsoft')); document.head.appendChild(s);
+  });
+}
+async function oApp() {
+  await oLoad();
+  if (!O.app) {
+    O.app = new msal.PublicClientApplication({ auth: { clientId: MS_CLIENT_ID, authority: 'https://login.microsoftonline.com/common',
+      redirectUri: location.origin + location.pathname }, cache: { cacheLocation: 'localStorage' } });
+    if (O.app.initialize) await O.app.initialize();
+  }
+  const all = O.app.getAllAccounts();
+  O.account = (S.ocal && S.ocal.user && all.find(a => a.username === S.ocal.user)) || O.account || null;
+  return O.app;
+}
+function oKeep(r) { O.account = r.account || O.account; O.token = r.accessToken; O.exp = r.expiresOn ? +new Date(r.expiresOn) : Date.now() + 3000000; return O.token; }
+async function oToken(interactive) {
+  if (O.token && Date.now() < O.exp - 60000) return O.token;
+  const app = await oApp();
+  try {
+    if (!O.account) {
+      if (S.ocal && S.ocal.user) return oKeep(await app.ssoSilent({ scopes: O_SCOPES, loginHint: S.ocal.user }));   // signed in with Microsoft: try quietly first
+      throw new Error('login');
+    }
+    return oKeep(await app.acquireTokenSilent({ scopes: O_SCOPES, account: O.account }));   // renews quietly
+  } catch (e) {
+    if (!interactive) throw new Error('reconnect');
+    return oKeep(O.account ? await app.acquireTokenPopup({ scopes: O_SCOPES, account: O.account })
+                           : await app.loginPopup({ scopes: O_SCOPES, prompt: 'select_account' }));
+  }
+}
+async function oConnect() {                          // from a tap: Microsoft opens its own small window to sign in
+  if (!MS_CLIENT_ID) { O.err = 'Outlook sign-in isn’t set up for this site yet.'; return gUI(); }
+  try {
+    await oToken(true);
+    S.ocal = { ...(S.ocal || {}), on: true, user: O.account && O.account.username }; S.gcalAsked = 1; O.err = '';
+    persist(); toast('Outlook calendar connected'); oSync();
+  } catch (e) {
+    O.err = /cancel|popup_window|user_cancelled/i.test((e.errorCode || '') + e.message) ? 'The Outlook sign-in window was closed.' : 'Couldn’t connect to Outlook.';
+    gUI();
+  }
+}
+function oDisconnect() { O.token = null; O.exp = 0; S.events = evList().filter(e => !e.o); S.ocal = { on: false }; commit(); toast('Outlook disconnected'); }
+async function oApi(path, opt = {}) {
+  const tok = await oToken(false);
+  const r = await fetch(path.startsWith('http') ? path : 'https://graph.microsoft.com/v1.0' + path,
+    { ...opt, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' } });
+  if (r.status === 401) { O.token = null; throw new Error('reconnect'); }
+  if (r.status === 204 || (opt.method === 'DELETE' && r.status === 404)) return null;
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((j.error && j.error.message) || r.statusText);
+  return j;
+}
+const oUTC = (d, tm, plusMin = 0) => {               // Outlook times are sent in UTC
+  const x = new Date(`${d}T${tm || '00:00'}:00`); x.setMinutes(x.getMinutes() + plusMin);
+  return { dateTime: x.toISOString().slice(0, 19), timeZone: 'UTC' };
+};
+const oDay = d => ({ dateTime: d + 'T00:00:00', timeZone: 'UTC' });
+function oToEv(e, c) {
+  let d, tm = null;
+  if (e.isAllDay) d = e.start.dateTime.slice(0, 10);
+  else { const x = new Date(e.start.dateTime.replace(/\.\d+$/, '') + 'Z'); d = dateKey(x); tm = `${pad(x.getHours())}:${pad(x.getMinutes())}`; }
+  const b = /birthday/i.test(c.name || ''), key = `o:${c.id}:${e.id}`;
+  return { id: key, key, t: (e.subject || '(no title)').slice(0, 120), d, tm, r: null, o: 1, gid: e.id, cal: c.id,
+    ...(b ? { b: 1 } : {}), ...(b || c.canEdit === false ? { ro: 1 } : {}) };
+}
+async function oSync() {
+  if (!oOn() || VIEW || O.busy) return gUI();
+  O.busy = true; gUI();
+  try {
+    const st = S.ocal;
+    const me = await oApi('/me?$select=mail,userPrincipalName'); st.email = me.mail || me.userPrincipalName;
+    const cals = (await oApi('/me/calendars?$top=100')).value || [];
+    let lt = cals.find(c => c.id === st.lt) || cals.find(c => c.name === 'Life Tracker');
+    if (!lt) lt = await oApi('/me/calendars', { method: 'POST', body: JSON.stringify({ name: 'Life Tracker' }) });
+    st.lt = lt.id;
+    const main = cals.find(c => c.isDefaultCalendar) || cals[0] || {};
+    // events you removed here, and (when Google isn't connected) events you added here → Outlook
+    st.del = st.del || [];
+    for (const x of st.del.slice()) { await oApi(`/me/events/${enc(x.id)}`, { method: 'DELETE' }); st.del.splice(st.del.indexOf(x), 1); }
+    if (!gOn()) for (const e of evList().filter(e => e.pend)) {
+      const body = { subject: e.t, ...(e.tm ? { start: oUTC(e.d, e.tm), end: oUTC(e.d, e.tm, 60) } : { isAllDay: true, start: oDay(e.d), end: oDay(addDays(e.d, 1)) }) };
+      const r = await oApi('/me/events', { method: 'POST', body: JSON.stringify(body) });
+      const key = `o:${main.id}:${r.id}`; Object.assign(e, { o: 1, gid: r.id, cal: main.id, key, id: key }); delete e.pend;
+    }
+    // what's in Outlook now (every calendar but the Life Tracker one), 6 months back to a year ahead
+    const from = new Date(), to = new Date(); from.setMonth(from.getMonth() - 6); to.setFullYear(to.getFullYear() + 1);
+    const got = [];
+    for (const c of cals.filter(c => c.id !== st.lt)) {
+      let url = `/me/calendars/${enc(c.id)}/calendarView?startDateTime=${enc(from.toISOString())}&endDateTime=${enc(to.toISOString())}&$top=500&$select=subject,start,end,isAllDay,isCancelled`;
+      while (url) { const j = await oApi(url); (j.value || []).forEach(e => { if (!e.isCancelled && e.start) got.push(oToEv(e, c)); }); url = j['@odata.nextLink']; }
+    }
+    const gone = new Set(st.del.map(x => x.key));
+    S.events = evList().filter(e => !e.o).concat(got.filter(e => !gone.has(e.key)));
+    // sticky notes → the Life Tracker calendar
+    const have = {}, want = {}, since = addDays(dateKey(), -365);
+    let url = `/me/calendars/${enc(st.lt)}/events?$top=500&$select=subject&$expand=${enc(`singleValueExtendedProperties($filter=id eq '${LTPROP}')`)}`;
+    while (url) {
+      const j = await oApi(url);
+      (j.value || []).forEach(e => { const p = (e.singleValueExtendedProperties || [])[0]; if (p) { const [nid, h] = String(p.value).split('|'); have[nid] = { id: e.id, h }; } });
+      url = j['@odata.nextLink'];
+    }
+    Object.keys(S.goals).filter(k => k.length === 10).forEach(k => (S.goals[k] || []).forEach(n => {
+      if (isSocial(n) || (isDone(n) && (n.doneAt || k) < since)) return;
+      const g = noteEventBody(n, k), h = hashStr(stable(g));
+      want[n.id] = { h, body: { subject: g.summary, body: { contentType: 'text', content: g.description }, isAllDay: true, showAs: 'free',
+        start: oDay(g.start.date), end: oDay(g.end.date), singleValueExtendedProperties: [{ id: LTPROP, value: `${n.id}|${h}` }] } };
+    }));
+    for (const [nid, w] of Object.entries(want)) {
+      const old = have[nid];
+      if (!old) await oApi(`/me/calendars/${enc(st.lt)}/events`, { method: 'POST', body: JSON.stringify(w.body) });
+      else if (old.h !== w.h) await oApi(`/me/events/${enc(old.id)}`, { method: 'PATCH', body: JSON.stringify(w.body) });
+    }
+    for (const [nid, old] of Object.entries(have)) if (!want[nid]) await oApi(`/me/events/${enc(old.id)}`, { method: 'DELETE' });
+    st.last = Date.now(); O.err = '';
+  } catch (e) { O.err = e.message === 'reconnect' ? 'reconnect' : e.message; }
+  O.busy = false; persist(); if (isCal() || isHome()) render(); else gUI();
+}
+function oSoon(ms = 4000) { if (oOn() && !VIEW) { clearTimeout(O.timer); O.timer = setTimeout(oSync, ms); } }
+setInterval(() => { if (!document.hidden) oSoon(10); }, 5 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) oSoon(700); });
+function oStatusHTML() {
+  const ago = S.ocal && S.ocal.last ? Math.round((Date.now() - S.ocal.last) / 60000) : null;
+  if (!oOn()) return `<button class="g-btn" data-o="connect"><i class="ms-logo"></i> Connect Outlook</button>${O.err ? `<p class="g-err">${esc(O.err)}</p>` : ''}`;
+  if (O.err === 'reconnect') return `<button class="g-btn" data-o="connect"><i class="ms-logo"></i> Reconnect Outlook</button>`;
+  return `<div class="g-on"><span class="g-dot${O.busy ? ' busy' : ''}"></span>${O.busy ? 'Syncing…' : `Synced with ${esc(S.ocal.email || 'Outlook')}${ago != null ? ` · ${ago < 1 ? 'just now' : ago + ' min ago'}` : ''}`}
+    <button data-o="sync">Sync now</button><button data-o="off">Disconnect</button></div>${O.err ? `<p class="g-err">${esc(O.err)}</p>` : ''}`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-o]'); if (!b) return;
+  const a = b.dataset.o;
+  if (a === 'connect') oConnect();
+  else if (a === 'sync') { O.err = ''; oSync(); }
+  else if (a === 'off') oDisconnect();
+});
+if (MS_CLIENT_ID) setTimeout(() => oApp().catch(() => {}), 1500);   // load Microsoft's sign-in early so its window opens straight away on a tap
+if (GOOGLE_CLIENT_ID) setTimeout(() => gLoad().catch(() => {}), 1500);
 
 // ---------- Themes (Board + Calendar) ----------
 const svgUrl = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
@@ -2265,7 +3126,8 @@ document.addEventListener('pointerdown', e => {
 function openTree(id, push) {
   const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS;
   if (id === FRIENDS) cloudInit();
-  if (id === HUB && S.current !== HUB) { LIFE = null; LIFE_ANIM = true; }   // the tree grows in each time you open it
+  if (id === CAL && S.current !== CAL) DAYVIEW = null;   // the Calendar opens on the month, not a day
+  if (id === HUB && S.current !== HUB) { LIFE = null; LIFE_ANIM = true; S.lifeFocus = null; }   // opens on today, at the zoom you left it   // the tree grows in each time you open it
   if (!special && !S.trees[id]) return;
   S.current = id;
   if (push) S.trail.push(id); else S.trail = special ? [id] : [HUB, id];
@@ -2322,6 +3184,7 @@ $('linkOk').onclick = () => {
 };
 
 // ---------- Toolbar ----------
+$('undoBtn').onclick = undo;
 $('tidyBtn').onclick = () => { if (isHub()) return; layout(S.trees[S.current].root); setView(null); commit(); };
 $('fitBtn').onclick = () => { fit(); persist(); };
 $('exportBtn').onclick = () => {
@@ -2397,7 +3260,22 @@ async function onAuth(session) {
     .subscribe();
   await loadFriends();
   rf(); runSyncNow();
+  calFromSignIn(session);
   await followInvite();
+}
+function calFromSignIn(session) {
+  const via = localStorage.getItem('lifeTracker.oauth');
+  if (!via || !session || !session.provider_token) return;
+  localStorage.removeItem('lifeTracker.oauth');
+  const email = session.user && session.user.email, exp = Date.now() + 55 * 60 * 1000;
+  if (via === 'google') {
+    G.token = session.provider_token; G.exp = exp; G.err = '';
+    try { localStorage.setItem(gTokKey(), JSON.stringify({ t: G.token, exp })); } catch {}
+    S.gcal = { ...(S.gcal || {}), on: true, ...(email ? { email } : {}) }; S.gcalAsked = 1; persist(); gSync();
+  } else if (via === 'azure') {
+    O.token = session.provider_token; O.exp = exp; O.err = '';
+    S.ocal = { ...(S.ocal || {}), on: true, ...(email ? { user: email } : {}) }; S.gcalAsked = 1; persist(); oSync();
+  }
 }
 
 // Each account keeps its own board on this device, so signing in as someone else never mixes boards
@@ -2410,7 +3288,7 @@ function switchAccount(id) {
     let next = null; try { next = JSON.parse(localStorage.getItem(KEY + '.' + id)); } catch {}
     const page = S.current;
     S = next || seed();
-    S.current = page; S.trail = [page];
+    S.current = page; S.trail = [page]; UNDO = []; UNDO_LAST = null;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
     render();
   }
@@ -2520,7 +3398,7 @@ async function runSync() {
   try {
     const mineChanged = await syncSpace({ owner: F.me.id, base: MYBASE, state: VIEW ? MYS : S });
     try { localStorage.setItem(BASEKEY + F.me.id, JSON.stringify(MYBASE)); } catch {}
-    if (mineChanged) { try { localStorage.setItem(KEY, JSON.stringify(VIEW ? MYS : S)); } catch {} if (!VIEW) render(); }
+    if (mineChanged) { try { localStorage.setItem(KEY, JSON.stringify(VIEW ? MYS : S)); } catch {} if (!VIEW) { UNDO_LAST = undoData(); render(); } }   // changes from online aren't yours to undo
     if (VIEW) { const v = VIEW, ch = await syncSpace(v.ctx); if (VIEW === v && (ch || !v.loaded)) { v.loaded = true; render(); } }
     F.syncErr = '';
   } catch (e) { F.syncErr = e.message || String(e); if (isFr()) rf(); }
@@ -2535,10 +3413,10 @@ function openFriendSpace(id, page) {
   const st = { ...MYS, goals: {}, ink: {}, log: [], trees: {}, open: {}, current: page, trail: [page],
     calMonth: dateKey().slice(0, 7), calSel: null };
   VIEW = { id, ctx: { owner: id, base: {}, state: st } };
-  S = st; EDIT = null;
+  S = st; EDIT = null; undoUI();
   render(); runSyncNow();
 }
-function leaveFriendSpace() { if (!VIEW) return; S = MYS; MYS = null; VIEW = null; EDIT = null; }
+function leaveFriendSpace() { if (!VIEW) return; S = MYS; MYS = null; VIEW = null; EDIT = null; UNDO_LAST = undoData(); undoUI(); }
 function renderViewBar() {
   const bar = $('viewBar');
   if (!VIEW) { bar.style.display = 'none'; return; }
@@ -2782,7 +3660,13 @@ function frSetupHTML(msg) {
 function frAuthHTML(msg) {
   const up = F.mode === 'up';
   return `<div class="fr-setup fr-card" style="max-width:400px"><h2>${up ? 'Create account' : 'Sign in'}</h2>
-    <form class="fr-form col" data-form="auth" style="margin-top:14px">
+    <div class="oauth">
+      <button class="oa-btn" data-fa="oauth" data-p="google"><b class="g-logo">G</b> Continue with Google</button>
+      ${MS_CLIENT_ID ? `<button class="oa-btn" data-fa="oauth" data-p="azure"><i class="ms-logo"></i> Continue with Microsoft</button>` : ''}
+    </div>
+    <p class="oa-note">Signing in this way also connects your ${MS_CLIENT_ID ? 'Google or Outlook calendar' : 'Google Calendar'}.</p>
+    <div class="oa-or"><span>or use email</span></div>
+    <form class="fr-form col" data-form="auth" style="margin-top:4px">
       <input name="email" type="email" data-k="email" placeholder="Email" autocomplete="email">
       <input name="pw" type="password" data-k="pw" placeholder="Password (6+ characters)" autocomplete="${up ? 'new-password' : 'current-password'}">
       <div><button class="btn"${F.busy ? ' disabled' : ''}>${up ? 'Create account' : 'Sign in'}</button></div>
@@ -2877,6 +3761,16 @@ document.addEventListener('click', async e => {
   if (a === 'noop') return;
   if (a === 'retry') { F.msg = ''; F.sb = null; renderGate(); return cloudInit(); }
   if (a === 'mode') { F.mode = F.mode === 'up' ? 'in' : 'up'; return frSay(''); }
+  if (a === 'oauth') {                               // Sign in with Google / Microsoft: one tap signs you in and allows calendar access
+    const prov = b.dataset.p;
+    try { localStorage.setItem('lifeTracker.oauth', prov); } catch {}
+    const { error } = await F.sb.auth.signInWithOAuth({ provider: prov, options: {
+      redirectTo: location.origin + location.pathname,
+      scopes: prov === 'google' ? 'https://www.googleapis.com/auth/calendar' : 'openid email profile offline_access Calendars.ReadWrite',
+      queryParams: prov === 'google' ? { access_type: 'offline', prompt: 'consent' } : { prompt: 'select_account' } } });
+    if (error) frSay(/not enabled|Unsupported provider/i.test(error.message) ? 'That sign-in option isn’t switched on yet.' : error.message);
+    return;
+  }
   if (a === 'disconnect') {
     if (F.sb) await F.sb.auth.signOut().catch(() => {});
     localStorage.removeItem(CLOUDKEY); Object.assign(F, { cfg: null, sb: null, user: null, me: null, friends: [], reqIn: [], reqOut: [], items: [], sel: null, msg: '' });
@@ -2911,7 +3805,7 @@ async function checkVersion() {
   if (!/^https?:$/.test(location.protocol)) return;
   try {
     const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
-    const m = t.match(/const APP_VERSION = '([\w-]+)';/);
+    const m = t.match(/const APP_VERSION = '([^']+)'/);
     if (m && m[1] > APP_VERSION && !EDIT && !ndrag && !inkDraw) location.replace(location.pathname + '?v=' + m[1] + location.hash);
   } catch {}
 }
