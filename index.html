@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Life Tracker</title>
 <!-- Handwriting font for sticky notes (falls back to handwriting fonts already on the computer when offline) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1015,7 +1018,15 @@
     .fo-head h2 { font-size: 34px; }
     .fo-stats div { min-width: 0; padding: 5px 9px; }
     .fo-stats b { font-size: 17px; }
-    .fo-field { aspect-ratio: 1000 / 520; border-radius: 14px; }
+    .fo-field { aspect-ratio: 1000 / 520; border-radius: 14px; min-height: 0; }
+    /* phones: 16px inputs so iPhone doesn't zoom in when you tap one; room for the notch / home bar */
+    input, select, textarea { font-size: 16px !important; }
+    .top { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .app { padding-top: env(safe-area-inset-top); }
+    .top .lg { display: none; }
+    .crumbs { flex: 1; min-width: 40px; }
+    #doneBin { bottom: calc(14px + env(safe-area-inset-bottom)); }
+    #trash { bottom: calc(14px + env(safe-area-inset-bottom)); }
     .fo-grow { flex-direction: column; text-align: center; padding: 14px; gap: 12px; }
     .fo-pot { width: 100%; max-width: 260px; height: 220px; }
     .fo-water { width: 100%; padding: 14px; }
@@ -1097,7 +1108,7 @@
       <span class="overall" id="overall"></span>
       <button class="txt" id="undoBtn" title="Undo (Ctrl+Z)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Undo</span></button>
       <button class="txt" id="themeBtn">Theme</button>
-      <button class="txt" id="newNoteBtn">+ New objective</button>
+      <button class="txt" id="newNoteBtn">+ New<span class="lg"> objective</span></button>
       <button class="txt" id="tidyBtn">Tidy</button>
       <button class="txt" id="fitBtn">Fit</button>
       <button class="inbox" id="inboxBtn" title="Inbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -1148,7 +1159,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-04r';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-04s';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
