@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Life Tracker</title>
+<script>try { var lk = localStorage.getItem('lifeTracker.look'); if (lk === 'dark' || lk === 'earthy') document.documentElement.setAttribute('data-look', lk); } catch (e) {}</script>
 <!-- Handwriting font for sticky notes (falls back to handwriting fonts already on the computer when offline) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -119,7 +120,58 @@
   .link { display: block; margin-top: 6px; font-size: 12px; color: var(--mut); text-decoration: underline; text-underline-offset: 2px; }
   .link:hover { color: var(--text); }
   .acts { display: none; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: 12px; color: var(--mut); }
-  .node:hover .acts { display: flex; }
+  .node.show-acts .acts { display: flex; }
+  .node.show-acts { z-index: 6; }
+  .acts button { padding: 4px 0; }
+  /* ⋯ for the card's buttons, and the knob under a card that folds its branches away */
+  .node .more { position: absolute; top: 4px; right: 6px; width: 26px; height: 22px; border-radius: 6px; color: var(--mut); font-size: 16px; line-height: 1; }
+  .node .more:hover { background: rgba(0,0,0,.06); color: var(--text); }
+  .node.task .row { padding-right: 18px; }
+  .knob { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); min-width: 28px; height: 26px; padding: 0 7px; border-radius: 13px;
+    background: #fff; border: 2px solid var(--c); color: var(--c); font-size: 14px; font-weight: 700; line-height: 20px; z-index: 2;
+    box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .knob.shut { background: var(--c); color: #fff; font-size: 12.5px; }
+  .knob:hover { transform: translateX(-50%) scale(1.08); }
+
+  /* Goal trees: a tree above the ground, goals as roots in the soil */
+  #view.gz { background: #6d4c32; cursor: grab; }
+  .gz-sky { position: absolute; width: 10000px; height: 3000px; pointer-events: none;
+    background: linear-gradient(#cfe9f7 0%, #e9f6f0 88%, #f3f8e6 100%); }
+  .gz-soil { position: absolute; width: 10000px; height: 100000px; pointer-events: none;   /* the soil just keeps going */
+    background: radial-gradient(circle at 20% 30%, rgba(255,240,215,.1) 0 2px, transparent 3px) 0 0 / 46px 38px,
+      radial-gradient(circle at 70% 60%, rgba(0,0,0,.14) 0 2.5px, transparent 3.5px) 0 0 / 61px 53px, #5d4130; }
+  .gz-soil::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 22px;
+    background: linear-gradient(#8fcf5e, #6fae43 70%, #5d8f38); border-radius: 0 0 40% 40% / 0 0 100% 100%; }
+  .gz-tree { position: absolute; pointer-events: none; overflow: visible; }
+  .gz-under, .gz-forest { position: absolute; pointer-events: none; overflow: visible; }
+  .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree { z-index: -1; }          /* behind the roots and cards */
+  #view.gz #edges path.rt { fill: none; opacity: .95; stroke-linecap: round; }
+  #view.gz #edges path.rt.lt { opacity: .75; }
+  #view.gz #edges path.re { fill: none; stroke: rgba(255,236,205,.55); stroke-width: 3; stroke-linejoin: round; opacity: 1; }
+  #view.gz #edges path.rm { stroke: none; opacity: 1; }
+  #view.gz #edges path.rs { stroke: rgba(255,236,205,.5); stroke-width: 1.6; stroke-linejoin: round; opacity: .95; }
+  #view.gz #edges path.rh { fill: none; stroke: rgba(45,25,10,.55); stroke-width: 1; stroke-linecap: round; opacity: 1; }
+  #view.gz #edges path.rhl { fill: rgba(255,225,185,.3); stroke: none; opacity: 1; }
+  #view.gz .node.task { --c: #6b4a2b; background: #fffaf0; border-color: var(--c); box-shadow: 0 3px 0 rgba(40,25,10,.35), 0 8px 18px rgba(0,0,0,.22); }
+  #view.gz .node.task.done { background: color-mix(in srgb, #5d9a3c 20%, #fffaf0); }
+  #view.gz .node.root { background: #f3e3c3; border-color: #5a3d27; border-radius: 12px; }
+  /* goal cards fit their text: as wide as the name needs (within limits), at most 2 lines */
+  #view.gz .node.task { width: max-content; min-width: 150px; max-width: 300px; }
+  #view.gz .node.root { min-width: 180px; }
+  #view.gz .node.task .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #view.gz .node.task .title[contenteditable="true"] { display: block; -webkit-line-clamp: unset; overflow: visible; min-width: 120px; }
+  /* zoomed far out: just the names */
+  #view.far .node .prog, #view.far .node .more, #view.far .node .acts { display: none !important; }
+  #view.far .node .title { font-weight: 700; }
+  /* this month at the top, and a little stand counting the days left in the year */
+  .gz-date { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none;
+    padding: 2px 16px 4px; border-radius: 999px; background: rgba(255,252,240,.86); box-shadow: 0 2px 10px rgba(60,40,20,.15);
+    font: 700 26px/1.2 Caveat, "Patrick Hand", cursive; color: #4a2f19; white-space: nowrap; }
+  #view.gz .gz-date { display: block; }
+  .gz-stand { position: absolute; pointer-events: none; overflow: visible; z-index: -1; transform-origin: 50% 100%; }
+  .gz-stand.pop { animation: standPop .6s .3s cubic-bezier(.3,1.6,.5,1) backwards; }
+  @keyframes standPop { from { transform: scale(0); } to { transform: scale(1); } }
+  #view.gz .node .prog { color: #7a6450; }
   .acts button { white-space: nowrap; }
   .acts button:hover { color: var(--text); }
   .acts .del { margin-left: auto; }
@@ -487,8 +539,9 @@
   /* keep the drawing layer inside its page, so the tool dock above it stays clickable */
   #board, #cal { isolation: isolate; }
   .calpage > .inklayer { width: 100%; height: 100%; }
-  body.inking .inklayer { pointer-events: auto; cursor: crosshair; touch-action: none; }
-  body.erasing .inklayer { cursor: cell; }
+  body.inking .inklayer { pointer-events: auto; cursor: var(--toolcur, crosshair); touch-action: none; }
+  body.erasing .inklayer { cursor: var(--toolcur, cell); }
+  body.pinning .note { cursor: var(--toolcur, copy); }
   /* Writing tools: hover the bottom edge and a half-oval tray slides up (same feel as the sticky-note pad) */
   #inkWrap { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 40; display: none;
     clip-path: inset(-400px 0 0 0); }
@@ -510,6 +563,48 @@
   #inkDock input[type=color] { width: 26px; height: 22px; padding: 0; border: 1px solid #ddd; border-radius: 4px; background: none; cursor: pointer; }
   #inkDock .clear { padding: 6px 8px; color: var(--mut); }
   #inkDock .clear:hover { color: #c0392b; }
+  /* the tools as real objects: picking one lifts it up out of the tray */
+  /* the tools stand in the tray and stick up out of it; they sink in while the tray is tucked away */
+  #inkDock { height: auto; min-height: 56px; overflow: visible; }
+  #inkDock .tool.obj { flex-direction: column; gap: 3px; padding: 0 5px; background: none !important; color: #666; }
+  #inkDock .tool.obj svg { width: 24px; height: 70px; margin-top: -48px; overflow: visible; transform-origin: 50% 100%; transform: translateY(var(--dy, 0px)) rotate(var(--a, 0deg));
+    filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); transition: transform .32s cubic-bezier(.3,1.5,.5,1), filter .2s; }
+  #inkWrap:not(.open):not(:hover) #inkDock .tool.obj svg { transform: translateY(calc(var(--dy, 0px) + 52px)) rotate(var(--a, 0deg)); transition-duration: .15s; }
+  /* the one under the cursor glows and rises; the one you picked is lifted right out, like it's in your hand */
+  #inkDock .tool.obj:hover svg { transform: translateY(calc(var(--dy, 0px) - 14px)) rotate(var(--a, 0deg)); filter: drop-shadow(0 0 1.5px rgba(0,0,0,.45)) drop-shadow(0 7px 4px rgba(0,0,0,.2)); }
+  #inkDock .tool.obj.on svg { transform: translateY(-44px) scale(1.1); transition: transform .45s cubic-bezier(.2,1.25,.4,1), filter .2s;
+    filter: drop-shadow(0 0 1.5px rgba(0,0,0,.5)) drop-shadow(5px 18px 8px rgba(0,0,0,.28)); }
+  #inkDock .tool.obj.on:hover svg { transform: translateY(-48px) scale(1.12); }
+  #inkDock .tool .off { position: relative; top: var(--dy, 0px); }
+  #inkDock .tool.obj:hover small { color: #1f1f1f; }
+  #inkDock .tool.obj small { font-size: 10.5px; line-height: 1.2; }
+  #inkDock .tool.obj.on small { color: #fff; background: #1f1f1f; border-radius: 999px; padding: 0 7px; font-weight: 700; }
+  #inkDock .tool .off { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 0 14px; border-radius: 50%; border: 2px solid #ccc; font-size: 11px; font-weight: 700; color: #666; background: #fff; margin: -18px 0 0 !important; transition: transform .25s cubic-bezier(.3,1.5,.5,1); }
+  #inkDock .tool:hover .off { transform: translateY(-6px); box-shadow: 0 0 0 3px rgba(0,0,0,.12); }
+  #inkWrap:not(.open):not(:hover) #inkDock .tool .off { transform: translateY(24px); }
+  #inkWrap.open #inkDock::before, #inkWrap:hover #inkDock::before { opacity: 0; }
+  #inkDock .tool.on .off { background: #1f1f1f; color: #fff; border-color: #1f1f1f; }
+  #toolDemo { position: absolute; left: 50%; bottom: 108px; transform: translateX(-50%) translateY(8px) scale(.92); opacity: 0; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px 10px; background: #fff; border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(0,0,0,.18); font-size: 12px; font-weight: 600; color: #444; white-space: normal; text-align: center; width: max-content; max-width: min(260px, 90vw); transition: opacity .2s, transform .25s cubic-bezier(.3,1.4,.5,1); }
+  #toolDemo.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  #toolDemo .dm-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dmDraw 1s .15s ease-out forwards; }
+  #toolDemo .dm-draw.late { animation-delay: .5s; }
+  #toolDemo .dm-pin { animation: dmPin .55s .2s cubic-bezier(.3,1.5,.5,1) backwards; }
+  @keyframes dmDraw { to { stroke-dashoffset: 0; } }
+  @keyframes dmPin { from { transform: translateY(-34px); opacity: 0; } }
+  /* pinned sticky notes */
+  .note .npin { position: absolute; top: -18px; left: 50%; width: 26px; height: 38px; margin-left: -13px; z-index: 4; cursor: grab; touch-action: none;
+    filter: drop-shadow(1px 3px 2px rgba(0,0,0,.3)); }
+  .note .npin svg { width: 100%; height: 100%; display: block; }
+  .note .npin.lifted { opacity: 0; }
+  .note .npin.just { animation: pinIn .45s cubic-bezier(.3,1.5,.5,1); }
+  @keyframes pinIn { from { transform: translateY(-30px) scale(1.3); opacity: 0; } }
+  .note.nudge { animation: nudge .38s; }
+  @keyframes nudge { 20% { translate: -4px 0; } 40% { translate: 4px 0; } 60% { translate: -3px 0; } 80% { translate: 2px 0; } }
+  .pinfly { position: fixed; width: 30px; height: 44px; margin: -40px 0 0 -15px; pointer-events: none; z-index: 200;
+    filter: drop-shadow(2px 6px 4px rgba(0,0,0,.35)); transform: rotate(-20deg); }
+  .pinfly svg { width: 100%; height: 100%; }
 
   /* Theme picker */
   #themePanel { position: fixed; display: none; width: 320px; padding: 14px; background: #fff; border: 1px solid var(--line);
@@ -651,6 +746,50 @@
 
   /* ---------- Home: today's progress ---------- */
   #home { flex: 1; overflow: auto; display: none; background: #fbfaf7; }
+  #account { flex: 1; overflow: auto; display: none; background: #fbfaf7; }
+  .acc { max-width: 560px; margin: 0 auto; padding: 28px 18px 60px; display: flex; flex-direction: column; gap: 14px; }
+  .acc-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; min-width: 0; }
+  .acc-head .av { width: 56px; height: 56px; font-size: 24px; }
+  .acc-head h2 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+  .acc-head .fr-muted { overflow-wrap: anywhere; }
+  .acc h3 { margin: 0 0 2px; font-size: 15px; }
+  .acc .fr-form { margin-top: 10px; align-items: center; }
+  .acc-at { color: var(--mut); font-size: 16px; }
+  .acc-msg { margin: 8px 0 0; font-size: 13px; color: #8a5300; }
+  .acc-msg.ok { color: #2f7a3e; }
+  .acc-out { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .acc-signout { background: #b3261e; }
+  .acc-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .acc-look { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border: 2px solid var(--line); border-radius: 10px; font-weight: 600; }
+  .acc-look.on { border-color: #4f7a3a; background: #eef6e6; }
+  .acc-look i { width: 44px; height: 30px; border-radius: 7px; border: 1px solid rgba(0,0,0,.15); }
+  .acc-look .lk-light { background: linear-gradient(135deg, #fff 50%, #ececec 50%); }
+  .acc-look .lk-dark { background: linear-gradient(135deg, #1f1f1f 50%, #3a3a3a 50%); }
+  .acc-look .lk-earthy { background: linear-gradient(135deg, #8a6343 50%, #6f9a48 50%); }
+
+  /* Dark: flip the colors, then flip pictures and sticky notes back so they keep their real colors */
+  html[data-look="dark"] { filter: invert(.9) hue-rotate(180deg); }
+  html[data-look="dark"] :is(img, video, .note, .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree, .gz-stand, .gz-date, .fo-field, .fo-pot, .fo-pack, .hm-tree svg, .sw, .av, #noteTray .pad, .acc-look i, .g-logo) { filter: invert(1) hue-rotate(180deg); }
+
+  /* Earthy: warm paper, brown ink, leaf-green accents */
+  html[data-look="earthy"] { --side: #ede3cf; --line: #dbcbae; --text: #3b2a1c; --mut: #8b7355; }
+  html[data-look="earthy"], html[data-look="earthy"] body, html[data-look="earthy"] main,
+  html[data-look="earthy"] #home, html[data-look="earthy"] #account { background: #f5eee0; }
+  html[data-look="earthy"] #friends { background-color: #f5eee0; }
+  html[data-look="earthy"] .top { background: #efe5d1; border-color: #dbcbae; }
+  html[data-look="earthy"] .tree-item:hover { background: #e4d6bb; }
+  html[data-look="earthy"] .tree-item.cur { background: #d9e6c6; color: #2e4a20; }
+  html[data-look="earthy"] .btn { background: #4f7a3a; color: #fff; }
+  html[data-look="earthy"] .fr-card, html[data-look="earthy"] .acc-look.on { background: #fffaf0; border-color: #dbcbae; }
+  html[data-look="earthy"] .acc-look.on { border-color: #4f7a3a; }
+  html[data-look="earthy"] .fr-card input { background: #fffdf7; border-color: #d6c4a4; }
+  html[data-look="earthy"] #view:not(.gz) { background-color: #fbf6ea;
+    background-image: linear-gradient(#eadfc8 1px, transparent 1px), linear-gradient(90deg, #eadfc8 1px, transparent 1px),
+      linear-gradient(#f4ecdc 1px, transparent 1px), linear-gradient(90deg, #f4ecdc 1px, transparent 1px); }
+  html[data-look="earthy"] .node.period, html[data-look="earthy"] .scale, html[data-look="earthy"] #sideHandle { background: #fffaf0; }
+  html[data-look="earthy"] .node.period { --c: #5a3d27; }
+  html[data-look="earthy"] .node.today { --c: #4f7a3a; }
+  html[data-look="earthy"] a, html[data-look="earthy"] .lnk { color: #4f7a3a; }
   .home { max-width: 520px; margin: 0 auto; padding: 34px 20px 60px; text-align: center; }
   .hm-hi { margin: 0; font: 700 40px/1.05 "Caveat", "Patrick Hand", cursive; }
   .hm-date { margin: 4px 0 18px; color: var(--mut); }
@@ -997,14 +1136,15 @@
     .note .nx { display: block; padding: 4px; }
     .note .npen { opacity: .7; }
     #trayWrap { height: 26px; }
-    #noteTray { width: 100vw; height: 104px; gap: 6px; border-radius: 0 0 40% 40% / 0 0 70% 70%; padding-top: 14px; }
+    #noteTray { width: 100%; height: 104px; gap: 6px; border-radius: 0 0 40% 40% / 0 0 70% 70%; padding-top: 14px; }
     #noteTray .pad { width: 36px; height: 36px; }
     #noteTray .hint { bottom: 22px; }
     #inkWrap { height: 28px; }
     #inkDock { width: min(370px, 98vw); padding: 0 10px 12px; gap: 2px; height: auto; min-height: 70px; flex-wrap: wrap; justify-content: center;
-      border-radius: 22px 22px 0 0; padding-top: 16px; }
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0; padding: 22px 34px 12px; width: min(460px, 100vw); }   /* a half oval holding the tools */
     #inkDock .tool { padding: 8px 10px; }
     #inkDock .sw { width: 24px; height: 24px; }
+    #inkDock .tool.obj + .sep { flex-basis: 100%; height: 6px; margin: 0; background: none; }   /* colors on their own row */
     #trash { left: 14px; bottom: 14px; }
     #doneBin { right: 14px; bottom: 14px; }
     #undoBtn span { display: none; }
@@ -1012,6 +1152,12 @@
     .note .item { padding: 6px 0; }
     .note .item .box { width: 20px; height: 20px; margin-top: 0; }
     .note .item .ix { display: inline; padding: 0 4px; }
+    /* goal cards on phones: a bit tighter so more fits */
+    #view.gz .node.task { padding: 8px 10px 9px; min-width: 130px; max-width: 240px; }
+    #view.gz .node .title { font-size: 15px; }
+    #view.gz .node.root .title { font-size: 17px; }
+    #view.gz .node .prog { margin-top: 6px; }
+    .gz-date { font-size: 22px; top: 8px; }
     #toast { bottom: 70px; max-width: 92vw; text-align: center; }
     #reqPop .rp-hi { font-size: 30px; }
     .fo { padding: 14px 12px 40px; }
@@ -1118,6 +1264,7 @@
     <div id="view">
       <div id="world"><svg id="edges"></svg><div id="nodes"></div></div>
       <div class="scale" id="scale"></div>
+      <div class="gz-date" id="gzDate"></div>
       <div class="zoom"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button></div>
     </div>
     <div id="board"><div id="boardInner"></div></div>
@@ -1126,6 +1273,7 @@
     <div id="home"></div>
     <div id="life"></div>
     <div id="forest"></div>
+    <div id="account"></div>
     <div id="trayWrap"><div id="noteTray"></div></div>
     <div id="boardTabs"></div>
     <div id="trash" title="Drop a sticky note here to delete it"><svg viewBox="0 0 64 76" fill="none" stroke="#3a3a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -1133,7 +1281,7 @@
       <path d="M10 22L14 70Q15 73 19 73H45Q49 73 50 70L54 22Z" fill="#f4f4f2"/>
       <path d="M23 32L24 62M32 32V62M41 32L40 62"/></svg></div>
     <div id="doneBin" title="Drop a sticky note here when it's done"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29"/><path d="M19 33l9 9 18-19"/></svg></div>
-    <div id="inkWrap"><div id="inkDock"></div></div>
+    <div id="inkWrap"><div id="toolDemo"></div><div id="inkDock"></div></div>
   </main>
 </div>
 
@@ -1159,7 +1307,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-04t';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-05e';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -1275,10 +1423,12 @@ const HOME = 'home';                                 // the page you land on: to
 const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS, isHome = () => S.current === HOME;
 const FOREST = 'forest';                             // grow a tree a day at a time; finished trees make your forest
 const isForest = () => S.current === FOREST;
+const ACCOUNT = 'account';                           // your name, username, password and sign out
+const isAccount = () => S.current === ACCOUNT;
 const isInk = () => isBoard() || isCal();            // pages with themes and the drawing dock
-const isPage = () => isInk() || isFr() || isHome() || isForest() || S.current === HUB;   // My Life is now a drawn tree page
+const isPage = () => isInk() || isFr() || isHome() || isForest() || isAccount() || S.current === HUB;   // My Life is now a drawn tree page
 const isHub = () => S.current === HUB;
-const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends' : id === FOREST ? 'Forest'
+const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends' : id === FOREST ? 'Forest' : id === ACCOUNT ? 'Account'
   : (S.trees[id] ? S.trees[id].root.title : '(deleted)');
 
 // ---------- View model ----------
@@ -1344,15 +1494,21 @@ function setAll(v, val, seen) {
 }
 
 // ---------- Layout (top-down; main card on top, children snap in below) ----------
+// Uses each card's real size (saved as n.w / n.h after it's drawn), so long and short goals space out evenly.
+const GAPX = 36, GAPY = 80;
 function layout(root) {
-  let cursor = 0;
-  (function lay(n, depth) {
-    n.y = depth * ROW;
-    const k = kids(n);
-    if (!k.length) { n.x = cursor; cursor += COL; return; }
-    k.forEach(c => lay(c, depth + 1));
-    n.x = snap((k[0].x + k[k.length - 1].x) / 2);
-  })(root, 0);
+  const sz = n => [n.w || W, n.h || 80];
+  (function lay(n, y, left) {                    // returns how wide this branch is
+    n.y = y; const k = kids(n), [w, h] = sz(n);
+    if (!k.length) { n.x = left; return w; }
+    let cur = left; const cy = y + h + GAPY;
+    k.forEach(c => { cur += lay(c, cy, cur) + GAPX; });
+    const span = cur - GAPX - left;
+    if (span < w) { const dx = (w - span) / 2; k.forEach(c => walkVis(c, m => { m.x += dx; })); n.x = left; return w; }
+    const a = k[0], b = k[k.length - 1];
+    n.x = Math.round((a.x + sz(a)[0] / 2 + b.x + sz(b)[0] / 2) / 2 - w / 2);
+    return span;
+  })(root, 0, 0);
 }
 function relayout(root) {   // re-space a tree but keep its main card where it is
   const ox = root.x, oy = root.y;
@@ -1364,6 +1520,118 @@ function relayout(root) {   // re-space a tree but keep its main card where it i
 // ---------- Rendering ----------
 const view = $('view'), world = $('world'), nodesEl = $('nodes'), edges = $('edges');
 let VROOT, VMAP = {}, SEEN;
+var SHOWACTS = null;                                // the card whose ⋯ menu is open (phones have no hover)
+var FITTING = false;
+// Cards are as wide as their text (within limits). After drawing, note each card's size; if any changed
+// (a rename, a new step, a different screen), re-space the tree so nothing crowds or overlaps.
+function fitCards() {
+  if (FITTING || view.classList.contains('far')) return false;
+  let changed = false;
+  walkVis(VROOT, v => {
+    if (!v.src || v.id === SHOWACTS) return;
+    const el = nodesEl.querySelector(`[data-id="${v.id}"]`); if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (Math.abs((v.src.w || 0) - w) > 2 || Math.abs((v.src.h || 0) - h) > 2) { v.src.w = w; v.src.h = h; changed = true; }
+  });
+  if (!changed) return false;
+  FITTING = true;
+  try { relayout(S.trees[S.current].root); persist(); } finally { setTimeout(() => { FITTING = false; }); }
+  return true;
+}
+const cardW = id => { const el = nodesEl.querySelector(`[data-id="${id}"]`); return el ? el.offsetWidth : W; };
+
+// Underground: only soil, and it keeps going. The deeper your goals go, the more the soil changes
+// (topsoil, loam, clay, sandy soil, silt, subsoil, red clay, deep loam...), with worms, pebbles, little roots and the odd fossil.
+// Same picture every time for the same tree. Past the last band the soil carries on in one color.
+var UW = 6000, UH = 6000, GZ_GY = 0, UNDER = {};
+const LAYERS = [
+  { y: 0, c: '#6f4b2f', n: 'topsoil' }, { y: 230, c: '#7f5737', n: 'loam' }, { y: 520, c: '#a2683f', n: 'clay' },
+  { y: 880, c: '#b88d5d', n: 'sandy' }, { y: 1260, c: '#957659', n: 'silt' }, { y: 1700, c: '#7c5a3d', n: 'subsoil' },
+  { y: 2250, c: '#8f5034', n: 'redclay' }, { y: 2900, c: '#a77b55', n: 'sandy2' }, { y: 3550, c: '#6b4b34', n: 'deeploam' },
+  { y: 4300, c: '#86593a', n: 'clay2' }, { y: 5100, c: '#5d4130', n: 'old' }];
+function underground(seed) {
+  if (UNDER[seed]) return UNDER[seed];
+  const r = rnd('under-' + seed), X = () => UW / 2 + (r() - .5) * 3400, f = v => v.toFixed(0);
+  const wave = (y, amp) => {                         // a wavy line across, then filled down to the bottom
+    const pts = []; for (let x = 0; x <= UW + 250; x += 250) pts.push([x, y + (y ? (r() - .5) * 2 * amp : 0)]);
+    let d = `M0 ${f(pts[0][1])}`;
+    for (let i = 1; i < pts.length; i++) { const [px, py] = pts[i - 1], [x, y2] = pts[i]; d += ` Q${px} ${f(py)} ${f((px + x) / 2)} ${f((py + y2) / 2)}`; }
+    return d + ` L${UW} ${UH} L0 ${UH}Z`;
+  };
+  const band = i => { const a = LAYERS[i].y + 40, b = (LAYERS[i + 1] ? LAYERS[i + 1].y : UH) - 40; return a + r() * (b - a); };
+  const anyBand = () => band(Math.floor(r() * LAYERS.length));
+  let s = '';
+  LAYERS.forEach(l => { s += `<path d="${wave(l.y, l.y ? 30 : 0)}" fill="${l.c}"/>`; });
+  // grain: dark and light specks all the way down
+  for (let i = 0; i < 900; i++) s += `<circle cx="${f(r() * UW)}" cy="${f(r() * UH)}" r="${(1 + r() * 2).toFixed(1)}" fill="${r() > .5 ? 'rgba(0,0,0,.16)' : 'rgba(255,240,215,.13)'}"/>`;
+  // sandy bands get a finer, lighter grain
+  LAYERS.forEach((l, i) => { if (!/sandy/.test(l.n)) return;
+    for (let j = 0; j < 220; j++) s += `<circle cx="${f(X())}" cy="${f(band(i))}" r="1.2" fill="rgba(255,236,200,.35)"/>`; });
+  // clay bands get soft streaks
+  LAYERS.forEach((l, i) => { if (!/clay/.test(l.n)) return;
+    for (let j = 0; j < 26; j++) { const x = X(), y = band(i); s += `<path d="M${f(x)} ${f(y)} q60 -6 120 0" fill="none" stroke="rgba(255,225,190,.22)" stroke-width="3" stroke-linecap="round"/>`; } });
+  // small pebbles here and there (soil-colored, not rock layers)
+  const pebble = (x, y) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(3 + r() * 6)}" ry="${f(2 + r() * 4)}" transform="rotate(${f(r() * 180)} ${f(x)} ${f(y)})" fill="${['#c9b79a', '#a8916f', '#8c7457', '#d8c8ab'][Math.floor(r() * 4)]}" stroke="rgba(0,0,0,.18)"/>`;
+  for (let i = 0; i < 160; i++) s += pebble(X(), anyBand());
+  // worms, more near the top
+  const worm = (x, y) => `<path d="M${f(x)} ${f(y)} q10 -8 20 0 t20 0 t20 0" fill="none" stroke="#e7959a" stroke-width="5" stroke-linecap="round"/><circle cx="${f(x + 60)}" cy="${f(y)}" r="1.3" fill="#5a2c2e"/>`;
+  for (let i = 0; i < 8; i++) s += worm(X(), band(r() > .5 ? 0 : 1));
+  for (let i = 0; i < 10; i++) s += worm(X(), anyBand());
+  // thin hair roots near the surface
+  for (let i = 0; i < 40; i++) { const x = X(), y = 10 + r() * 200; s += `<path d="M${f(x)} ${f(y)} q${f((r() - .5) * 20)} 14 ${f((r() - .5) * 30)} ${f(24 + r() * 30)}" fill="none" stroke="rgba(60,35,15,.45)" stroke-width="1.3"/>`; }
+  // a few fossils and old bones in the soil
+  const bone = (x, y, sc, rot) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${sc})" fill="#eadfc6" stroke="#b9a785" stroke-width="1.5">
+    <rect x="-22" y="-4" width="44" height="8" rx="3"/><circle cx="-23" cy="-5" r="6"/><circle cx="-23" cy="5" r="6"/><circle cx="23" cy="-5" r="6"/><circle cx="23" cy="5" r="6"/></g>`;
+  const ammonite = (x, y, sc) => { let d = 'M0 0'; for (let a = 0; a < 6 * Math.PI; a += .25) { const rr = 1.6 * a; d += ` L${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`; }
+    let ribs = ''; for (let a = 2; a < 6 * Math.PI; a += .55) { const r1 = 1.6 * a, r2 = 1.6 * (a + 2 * Math.PI) * .72; ribs += `M${(Math.cos(a) * r1).toFixed(1)} ${(Math.sin(a) * r1).toFixed(1)} L${(Math.cos(a) * Math.min(r2, 31)).toFixed(1)} ${(Math.sin(a) * Math.min(r2, 31)).toFixed(1)}`; }
+    return `<g transform="translate(${f(x)} ${f(y)}) scale(${sc}) rotate(${f(r() * 360)})"><circle r="32" fill="#d8c8a6"/><path d="${ribs}" stroke="#b39f78" stroke-width="1.2"/><path d="${d}" fill="none" stroke="#8c7754" stroke-width="2.2"/></g>`; };
+  for (let i = 0; i < 6; i++) s += bone(X(), band(2 + Math.floor(r() * (LAYERS.length - 2))), .8 + r() * .5, r() * 180);
+  for (let i = 0; i < 5; i++) s += ammonite(X(), band(3 + Math.floor(r() * (LAYERS.length - 3))), .8 + r() * .6);
+  return (UNDER[seed] = s);
+}
+// A little wooden stand on the grass that counts the days left in the year (it pops up the first time you open a goal tree)
+var STAND_POPPED = false;
+function daysStand(x, gy) {
+  const now = new Date(), y = now.getFullYear(), today = new Date(y, now.getMonth(), now.getDate());
+  const left = Math.round((new Date(y, 11, 31) - today) / 864e5);
+  const big = left ? String(left) : '🎉', small = left === 1 ? 'day left in ' + y : left ? 'days left in ' + y : 'last day of ' + y;
+  let stripes = '';
+  for (let i = 0; i < 7; i++) stripes += `<path d="M${10 + i * 18.6} 34 h18.6 v14 a9.3 7 0 0 1 -18.6 0z" fill="${i % 2 ? '#fff6dc' : '#5d9a3c'}"/>`;
+  const pop = STAND_POPPED ? '' : ' pop'; STAND_POPPED = true;
+  return `<svg class="gz-stand${pop}" style="left:${x}px;top:${gy - 150}px" width="150" height="156" viewBox="0 0 150 156" role="img" aria-label="${esc(big + ' ' + small)}">
+    <rect x="18" y="40" width="6" height="112" fill="#7a5232"/><rect x="126" y="40" width="6" height="112" fill="#7a5232"/>
+    <path d="M6 36 L75 8 L144 36Z" fill="#8a5a32" stroke="#5e3c20" stroke-width="2" stroke-linejoin="round"/>
+    ${stripes}
+    <rect x="10" y="98" width="130" height="54" rx="3" fill="#b07a48" stroke="#6b4a2b" stroke-width="2"/>
+    <path d="M12 116 H138 M12 134 H138" stroke="rgba(80,50,25,.35)" stroke-width="1.5"/>
+    <rect x="26" y="104" width="98" height="42" rx="4" fill="#fffaf0" stroke="#6b4a2b" stroke-width="2"/>
+    <text x="75" y="129" text-anchor="middle" font-family="Caveat, 'Patrick Hand', cursive" font-weight="700" font-size="27" fill="#3f2715">${big}</text>
+    <text x="75" y="141" text-anchor="middle" font-family="-apple-system, 'Segoe UI', sans-serif" font-size="9.5" font-weight="600" fill="#6b4a2b">${small}</text>
+  </svg>`;
+}
+// Trees you finished growing in the Forest stand on the grass beside your goal tree
+function forestTop(cx, gy) {
+  const trees = fst().trees.slice(0, 60); if (!trees.length) return '';
+  const r = rnd('top-' + trees.length), w = 3600, h = 420;
+  const placed = trees.map((t, i) => { const side = i % 2 ? 1 : -1, step = Math.floor(i / 2);
+    return { t, x: w / 2 + side * ((side > 0 ? 330 : 175) + step * 105 + r() * 30), s: 1.05 + r() * .45, y: h - 6 - r() * 10 }; }).sort((a, b) => a.y - b.y);
+  return `<svg class="gz-forest" style="left:${cx - w / 2}px;top:${gy - h + 8}px" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">
+    ${placed.map(p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) scale(${p.s.toFixed(2)})">${treeSVG(p.t.kind, GROW_DAYS, p.t.id)}</g>`).join('')}</svg>`;
+}
+
+// Goal trees: the main goal is a tree above the ground, and everything under it grows as roots in the soil.
+// The tree grows as you finish what's below it.
+function goalScene(root) {
+  const cx = root.x + ((root.src && root.src.w) || W) / 2, gy = root.y + 34, p = pct(stats(root, SEEN)), days = 10 + Math.round(p * (GROW_DAYS - 10) / 100);
+  const kind = p === 100 ? 'cherry' : 'oak';
+  GZ_GY = gy;
+  return `<div class="gz-sky" style="left:${cx - 5000}px;top:${gy - 3000}px"></div>
+    <div class="gz-soil" style="left:${cx - 5000}px;top:${gy}px"></div>
+    <svg class="gz-under" style="left:${cx - UW / 2}px;top:${gy}px" width="${UW}" height="${UH}" viewBox="0 0 ${UW} ${UH}" aria-hidden="true">${underground(root.id)}</svg>
+    ${forestTop(cx, gy)}
+    ${daysStand(cx + 150, gy)}
+    <svg class="gz-tree" style="left:${cx - 210}px;top:${gy - 400}px" width="420" height="420" viewBox="-87.5 -160 175 175" aria-hidden="true">${treeSVG(kind, days, 'goal-' + root.id)}</svg>`;
+}
 
 function card(v) {
   const s = stats(v, SEEN), complete = s.t > 0 && s.d === s.t;
@@ -1380,8 +1648,11 @@ function card(v) {
   }
   const isRoot = !v.parentArr;
   const hasProg = v.children.length || linkOk(v, SEEN);
-  return `<div class="node task${complete ? ' done' : ''}${isRoot ? ' root' : ''}${JUSTR === v.id ? ' just' : ''}" data-id="${v.id}" style="${pos}${v.color ? '--c:' + v.color : ''}">
-    <div class="row"><span class="check">${MARK}</span><div class="title"><span class="sx">${esc(v.title)}</span></div></div>
+  const n = v.children.length;
+  const knob = n ? `<button class="knob${v.collapsed ? ' shut' : ''}" data-act="collapse" title="${v.collapsed ? 'Show' : 'Hide'} ${n} inside">${v.collapsed ? '+' + n : '−'}</button>` : '';
+  return `<div class="node task${complete ? ' done' : ''}${isRoot ? ' root' : ''}${JUSTR === v.id ? ' just' : ''}${SHOWACTS === v.id ? ' show-acts' : ''}" data-id="${v.id}" style="${pos}${v.color ? '--c:' + v.color : ''}">
+    <button class="more" data-act="more" title="More">⋯</button>${knob}
+    <div class="row"><span class="check">${MARK}</span><div class="title" title="${esc(v.title)}"><span class="sx">${esc(v.title)}</span></div></div>
     ${hasProg ? prog : ''}
     ${v.link && S.trees[v.link] ? `<button class="link" data-act="open">Open ${esc(treeName(v.link))} →</button>` : ''}
     <div class="acts">
@@ -1389,7 +1660,6 @@ function card(v) {
       <button data-act="rename">Rename</button>
       <button data-act="color">Color</button>
       <button data-act="link">Link</button>
-      ${v.children.length ? `<button data-act="collapse">${v.collapsed ? 'Show' : 'Hide'}</button>` : ''}
       ${isRoot ? '' : '<button class="del" data-act="del">Delete</button>'}
     </div></div>`;
 }
@@ -1424,7 +1694,9 @@ function render() {
   $('home').style.display = isHome() ? 'block' : 'none';
   $('life').style.display = isHub() ? 'flex' : 'none';
   $('forest').style.display = isForest() ? 'block' : 'none';
+  $('account').style.display = isAccount() ? 'block' : 'none';
   if (isHub()) { renderLife(); return renderChrome(); }
+  if (isAccount()) { renderAccount(); return renderChrome(); }
   if (isForest()) { renderForest(); return renderChrome(); }
   if (isFr()) { renderFriends(); return renderChrome(); }
   if (isHome()) { renderHome(); return renderChrome(); }
@@ -1433,15 +1705,80 @@ function render() {
   VROOT = build(); VMAP = {}; SEEN = new Set([S.current]);
   walkVis(VROOT, v => { VMAP[v.id] = v; });
   if (isHub()) layout(VROOT);
-  let html = '';
+  let html = isHub() ? '' : goalScene(VROOT);
+  view.classList.toggle('gz', !isHub());
   walkVis(VROOT, v => { html += card(v); });
   nodesEl.innerHTML = html;
+  if (!isHub()) {
+    $('gzDate').textContent = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    if (fitCards()) return render();               // a card changed size: re-space the tree, then draw it again
+  }
   drawEdges();
   if (!getView()) fit(); else applyView();
   renderChrome();
 }
 
+// Roots: real tapered shapes (thick near the tree, thinner as they go down), with side roots, finer roots off those,
+// and root hairs. Each root has a pale edge and a light streak down the middle so it reads on every soil color.
+function rootShape(p0, p1, p2, p3, wa, wb, N = 22) {   // a filled, tapering outline along a curve
+  const L = [], R = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t;
+    const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+    const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+    let dx = 3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+    let dy = 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+    const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+    const w = (wa + (wb - wa) * Math.pow(t, .8)) / 2;
+    L.push(`${(x - dy * w).toFixed(1)} ${(y + dx * w).toFixed(1)}`); R.push(`${(x + dy * w).toFixed(1)} ${(y - dx * w).toFixed(1)}`);
+  }
+  return `M${L.join(' L')} L${R.reverse().join(' L')}Z`;
+}
+function bez(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  return [u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+          u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]];
+}
+function drawRoots() {
+  let back = '', main = '';
+  const r = rnd('roots-' + VROOT.id), thick = d => Math.max(8, 22 - d * 3.5);
+  (function go(n, depth) {
+    const pe = nodesEl.querySelector(`[data-id="${n.id}"]`); if (!pe) return;
+    const x1 = n.x + pe.offsetWidth / 2, y1 = n.y + pe.offsetHeight - 6;
+    kids(n).forEach(c => {
+      const x2 = c.x + cardW(c.id) / 2, y2 = c.y + 6, k = Math.max(30, Math.abs(y2 - y1) / 2), wob = (r() - .5) * 50;
+      const p0 = [x1, y1], p1 = [x1 + wob, y1 + k], p2 = [x2 - wob, y2 - k], p3 = [x2, y2];
+      const wa = thick(depth), wb = thick(depth + 1) * .8;
+      const s = stats(c, SEEN), ok = s.t && s.d === s.t;
+      const col = c.color ? `color-mix(in srgb, ${c.color} 35%, #4a2d17)` : '#4a2d17';
+      // side roots: a few along the way, alternating sides, each with a finer root and some hairs
+      const nSide = 3 + Math.floor(r() * 3);
+      for (let i = 0; i < nSide; i++) {
+        const t = .18 + (i + r() * .6) / nSide * .7, sgn = i % 2 ? 1 : -1, [sx, sy] = bez(p0, p1, p2, p3, t);
+        const len = 40 + r() * 55, ww = (wa + (wb - wa) * t) * (.55 + r() * .15);
+        const e = [sx + sgn * len, sy + len * (.45 + r() * .4)];
+        const q1 = [sx + sgn * len * .35, sy + len * .05], q2 = [e[0] - sgn * len * .15, e[1] - len * .3];
+        back += `<path class="rs" style="fill:${col}" d="${rootShape([sx, sy], q1, q2, e, ww, .8, 12)}"/>`;
+        // a finer root off the side root
+        const [fx, fy] = bez([sx, sy], q1, q2, e, .55), fl = 16 + r() * 22;
+        const fe = [fx + sgn * fl * (.3 + r() * .5), fy + fl];
+        back += `<path class="rs" style="fill:${col}" d="${rootShape([fx, fy], [fx + sgn * fl * .3, fy + fl * .2], [fe[0], fe[1] - fl * .4], fe, ww * .45, .5, 8)}"/>`;
+        // root hairs near the tip
+        for (let h = 0; h < 3; h++) { const [hx, hy] = bez([sx, sy], q1, q2, e, .7 + h * .1), hl = 5 + r() * 7;
+          back += `<path class="rh" d="M${hx.toFixed(1)} ${hy.toFixed(1)} l${((r() - .5) * hl * 1.6).toFixed(1)} ${hl.toFixed(1)}"/>`; }
+      }
+      // the main root, with a pale edge and a light streak down the middle
+      const shape = rootShape(p0, p1, p2, p3, wa, wb);
+      main += `<path class="re" d="${shape}"/><path class="rm${ok ? ' ok' : ''}" style="fill:${col}" d="${shape}"/>`;
+      const hl = [p0[0] - wa * .15, p0[1]], h1 = [p1[0] - wa * .15, p1[1]], h2 = [p2[0] - wb * .15, p2[1]], h3 = [p3[0] - wb * .15, p3[1]];
+      main += `<path class="rhl" d="${rootShape(hl, h1, h2, h3, wa * .22, wb * .15, 16)}"/>`;
+      go(c, depth + 1);
+    });
+  })(VROOT, 0);
+  edges.innerHTML = back + main;
+}
 function drawEdges() {
+  if (!isHub()) return drawRoots();
   let paths = '';
   walkVis(VROOT, n => {
     const pe = nodesEl.querySelector(`[data-id="${n.id}"]`); if (!pe) return;
@@ -1476,8 +1813,9 @@ function renderChrome() {
   renderBoardTabs(); renderInbox();
   const side = id => id === HOME ? dailyProgress().pct + '%' : id === BOARD ? `${openNotes} open` : id === CAL ? ''
     : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : id === FOREST ? (forestWateredToday() ? `${fst().trees.length} 🌳` : '💧 water')
+    : id === ACCOUNT ? (F.me ? '@' + esc(F.me.username) : '')
     : pct(treeStats(id)) + '%';
-  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, HUB, ...Object.keys(S.trees)];
+  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, ACCOUNT, HUB, ...Object.keys(S.trees)];
   $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
@@ -1561,10 +1899,11 @@ function renderBoard() {
     const tools = ed ? `<div class="ntools">${[['type', 'Type'], ['draw', 'Draw'], ['erase', 'Erase']].map(([m, l]) =>
         `<button data-act="nmode" data-m="${m}" data-id="${n.id}" class="${EDMODE === m ? 'on' : ''}">${l}</button>`).join('')}
         <button data-act="nclear" data-id="${n.id}">Clear drawing</button><button class="fin" data-act="ndone" data-id="${n.id}">Done</button></div>` : '';
-    html += `<div class="note${done ? ' done' : ''}${ed ? ' editing' : ''}${PALN === n.id ? ' pal' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}${inkFit(n)}">
+    html += `<div class="note${done ? ' done' : ''}${n.pin ? ' pinned' : ''}${ed ? ' editing' : ''}${PALN === n.id ? ' pal' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}${inkFit(n)}">
       <div class="dates"><span>Start ${shortDate(n.start || key)}</span>
         <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></div>
       ${canRemove(n) ? `<button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>` : ''}
+      ${n.pin ? `<button class="npin${PINJUST === n.id ? ' just' : ''}" data-id="${n.id}" title="Pinned. Drag the pin to the trash to unpin" aria-label="Pinned">${pinSvg(n.pinc)}</button>` : ''}
       <div class="ntitle">${esc(n.title)}</div>
       <div class="items">${items}</div>
       ${done ? '<div class="clears">All done · moves to the Calendar tonight</div>'
@@ -1636,7 +1975,7 @@ function renderHome() {
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div>` : ''}
     <div class="hm-links">
       <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FOREST}">Forest</button>
-      <button data-home="${FRIENDS}">Friends</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div>
+      <button data-home="${FRIENDS}">Friends</button><button data-home="${ACCOUNT}">Account</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div>
   </div>`;
 }
 $('home').addEventListener('click', e => {
@@ -2090,6 +2429,7 @@ function toggleNode(n) {
 }
 var PALN = null;                                    // the note whose colour picker is open (opened with its pencil)
 board.addEventListener('click', e => {
+  if (inkPrefs().tool === 'pin' && isBoard()) return;   // with the Pin tool, taps pin notes instead
   const el = e.target.closest('[data-act]'); if (!el) return;
   const rec = NOTES[el.dataset.id]; if (!rec) return;
   switch (el.dataset.act) {
@@ -2301,8 +2641,23 @@ tray.addEventListener('pointercancel', () => { if (pdrag) { pdrag.g.remove(); pd
 function tilt(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 31) - 15) / 10; }
 
 // Peel a note off (it lifts and follows the cursor), then press it back down; it snaps to the grid
-let ndrag = null;
+let ndrag = null, pinDrag = null;                       // pinDrag: a pin being pulled off a note
+var PINJUST = null;
 board.addEventListener('pointerdown', e => {
+  const pinEl = e.target.closest('.npin');           // grab a note's pin: drag it to the trash to unpin
+  if (pinEl && e.button === 0) {
+    const rec = NOTES[pinEl.dataset.id]; if (!rec) return;
+    e.preventDefault(); pinDrag = { el: pinEl, n: rec.n, sx: e.clientX, sy: e.clientY, moved: false, fly: null };
+    board.setPointerCapture(e.pointerId); return;
+  }
+  if (inkPrefs().tool === 'pin') {                    // Pin tool: tap a note to pin it in place
+    const nel = e.target.closest('.note'); if (!nel || e.button !== 0) return;
+    const rec = NOTES[nel.dataset.id]; e.preventDefault();
+    if (!rec || rec.n.pin) return;
+    if (!canRemove(rec.n)) return toast('You can only pin your own notes.');
+    rec.n.pin = 1; rec.n.pinc = inkPrefs().color; PINJUST = rec.n.id; toast('Pinned 📌 To move it again, drag the pin to the trash.');
+    commit(); PINJUST = null; return;
+  }
   const el = e.target.closest('.note');
   if (!el || e.button !== 0 || e.target.closest('button, input, textarea, .item, .nink.on, .ntools') || e.target.isContentEditable) return;
   const n = NOTES[el.dataset.id].n;
@@ -2310,10 +2665,21 @@ board.addEventListener('pointerdown', e => {
   board.setPointerCapture(e.pointerId);
 });
 board.addEventListener('pointermove', e => {
+  if (pinDrag) {
+    if (!pinDrag.moved && Math.hypot(e.clientX - pinDrag.sx, e.clientY - pinDrag.sy) < 4) return;
+    if (!pinDrag.moved) { pinDrag.moved = true; pinDrag.el.classList.add('lifted'); pinDrag.fly = document.createElement('div'); pinDrag.fly.className = 'pinfly'; pinDrag.fly.innerHTML = pinSvg(pinDrag.n.pinc); document.body.appendChild(pinDrag.fly); }
+    pinDrag.fly.style.left = e.clientX + 'px'; pinDrag.fly.style.top = e.clientY + 'px';
+    const t = $('trash'), over = overTrash(e); t.classList.add('show'); t.classList.remove('no'); t.classList.toggle('hot', over);
+    return;
+  }
   if (!ndrag) return;
   const dx = e.clientX - ndrag.sx, dy = e.clientY - ndrag.sy;
   if (!ndrag.lifted) {
     if (Math.hypot(dx, dy) < 4) return;
+    if (ndrag.n.pin) {                               // pinned: it won't budge
+      if (!ndrag.blocked) { ndrag.blocked = true; ndrag.el.classList.remove('nudge'); void ndrag.el.offsetWidth; ndrag.el.classList.add('nudge'); toast('This note is pinned. Drag its pin to the trash first.'); }
+      return;
+    }
     ndrag.lifted = true;
     ndrag.el.classList.remove('placed');
     ndrag.el.classList.add('dragging');
@@ -2337,8 +2703,16 @@ function overBin(id, e) {
 const overTrash = e => overBin('trash', e);
 function hideTrash() { $('trash').classList.remove('show', 'hot', 'no'); $('doneBin').classList.remove('show', 'hot'); document.body.classList.remove('ndrag'); }
 board.addEventListener('pointerup', e => {
+  if (pinDrag) {
+    const d = pinDrag, onTrash = d.moved && overTrash(e); pinDrag = null; e.ltNote = true;
+    if (d.fly) d.fly.remove(); hideTrash();
+    if (!d.moved) return toast('Drag the pin to the trash to unpin this note.');
+    if (onTrash) { d.n.pin = 0; toast('Pin removed. Now you can move the note.'); return commit(); }
+    d.el.classList.remove('lifted'); return;      // dropped somewhere else: the pin goes back in
+  }
   if (!ndrag) return;
-  const { el, n, lifted, ox, oy, sx, sy, t } = ndrag; ndrag = null;
+  const { el, n, lifted, ox, oy, sx, sy, t, blocked } = ndrag; ndrag = null;
+  if (blocked) { e.ltNote = true; return; }
   e.ltNote = true;                                   // this click was on a note: don't close it
   if (!lifted) {
     const tt = t && t.closest && t.closest('.ntitle');   // a tap on the title: rename it right there
@@ -3174,8 +3548,65 @@ document.addEventListener('pointerdown', e => {
 
 // ---------- Drawing: Pen, Sharpie, Pencil, Eraser ----------
 // Strokes are saved per surface: the Board, and each Calendar month.
-const INK_TOOLS = { pen: { w: 2.4, op: 1 }, sharpie: { w: 7, op: .92 }, pencil: { w: 1.8, op: .7 } };
-const INK_COLORS = ['#1f1f1f', '#2563eb', '#dc2626', '#16a34a', '#ea580c', '#7c3aed'];
+const INK_TOOLS = { pen: { w: 2.4, op: 1 }, sharpie: { w: 7, op: .92 }, pencil: { w: 1.8, op: .7 }, highlighter: { w: 16, op: .38 } };
+const INK_COLORS = ['#1f1f1f', '#2563eb', '#dc2626', '#16a34a', '#ea580c', '#7c3aed', '#facc15'];
+// The tray's tools, drawn as the real thing (tip up). c is the ink color.
+// A pushpin whose head is the ink color you picked (shaded a little darker underneath)
+function pinPaths(c) {
+  c = c || '#e84a3a';
+  return `<path d="M13 22 L13 37" stroke="#9aa0a6" stroke-width="2" stroke-linecap="round"/><path d="M6 20 h14 l-2 -5 h-10z" fill="${c}"/><path d="M6 20 h14 l-2 -5 h-10z" fill="rgba(0,0,0,.28)"/><rect x="9" y="6" width="8" height="10" rx="1" fill="${c}"/><rect x="9" y="6" width="8" height="10" rx="1" fill="rgba(0,0,0,.14)"/><ellipse cx="13" cy="6" rx="8" ry="4.5" fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width=".6"/><ellipse cx="11" cy="5" rx="3" ry="1.4" fill="rgba(255,255,255,.55)"/>`;
+}
+const pinSvg = c => `<svg viewBox="0 0 26 38" aria-hidden="true">${pinPaths(c)}</svg>`;
+function toolInner(k, c) {
+  // minimal: white bodies, black outlines and accents; only the tip shows the ink color
+  const L = 'stroke="#1f1f1f" stroke-width="1.3" stroke-linejoin="round"', B = '#1f1f1f', W = '#fff';
+  if (k === 'pen') return `<path d="M11 1 L8 9 H14Z" fill="${c}" ${L}/>
+    <path d="M7.5 9 H14.5 L15 17 H7Z" fill="${B}"/><rect x="6.5" y="17" width="9" height="40" rx="2" fill="${W}" ${L}/>
+    <rect x="13.4" y="40" width="2.2" height="17" rx="1.1" fill="${B}"/><rect x="6" y="56" width="10" height="7.5" rx="2.5" fill="${B}"/>`;
+  if (k === 'pencil') return `<path d="M11 1 L8.4 7.5 H13.6Z" fill="${c}" ${L}/><path d="M8.4 7.5 L5.5 15 H16.5 L13.6 7.5Z" fill="${W}" ${L}/>
+    <rect x="5.5" y="15" width="11" height="38" fill="${W}" ${L}/><path d="M11 15 V53" stroke="${B}" stroke-width=".8"/>
+    <rect x="5.5" y="53" width="11" height="4.5" fill="${B}"/><rect x="5.5" y="57.5" width="11" height="6" rx="2" fill="${W}" ${L}/>`;
+  if (k === 'sharpie') return `<path d="M9 1.5 H13 L14 7 H8Z" fill="${c}" ${L}/><path d="M7 7 H15 L16 14 H6Z" fill="${W}" ${L}/>
+    <rect x="5" y="14" width="12" height="17" rx="2" fill="${B}"/><rect x="5" y="31" width="12" height="32" rx="2.5" fill="${W}" ${L}/>
+    <rect x="8" y="38" width="2" height="18" rx="1" fill="${B}"/>`;
+  if (k === 'highlighter') return `<path d="M8 1.5 L14 4.5 V11 H8Z" fill="${c}" ${L}/><rect x="6.5" y="11" width="9" height="5" fill="${W}" ${L}/>
+    <rect x="4" y="16" width="14" height="47" rx="4" fill="${W}" ${L}/><rect x="4" y="16" width="14" height="10" rx="3" fill="${B}"/>
+    <rect x="7" y="32" width="2" height="24" rx="1" fill="${B}"/>`;
+  if (k === 'eraser') return `<rect x="3" y="18" width="16" height="45" rx="3" fill="${W}" ${L}/>
+    <rect x="3" y="34" width="16" height="17" fill="${B}"/><rect x="6" y="39" width="10" height="1.6" fill="${W}"/><rect x="6" y="43.5" width="6" height="1.6" fill="${W}"/>`;
+  if (k === 'pin') return `<g transform="translate(-2 18)"><path d="M13 22 L13 37" stroke="${B}" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M6 20 h14 l-2 -5 h-10z" fill="${B}"/><rect x="9" y="6" width="8" height="10" rx="1" fill="${W}" ${L}/><ellipse cx="13" cy="6" rx="8" ry="4.5" fill="${c}" ${L}/></g>`;
+  return '';
+}
+// The tools fan out along the tray's curve like colored pencils in a box: tilted outward and a bit lower toward the ends
+const fanT = (i, n) => n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
+const fanA = (i, n) => (fanT(i, n) * 16).toFixed(1);
+const fanY = (i, n) => (fanT(i, n) ** 2 * 14).toFixed(1);
+// While a tool is picked, the cursor is that tool (tip at the point you draw from)
+function toolCursor(k, c) {
+  if (k === 'none' || !k) return '';
+  const svg = k === 'pin'
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g transform="translate(3 0) scale(.8)">${pinPaths(c)}</g></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g transform="translate(3 29) rotate(225) scale(.46) translate(-11 -1)">${toolInner(k, c)}</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s+/g, ' '))}") ${k === 'pin' ? '13 30' : '3 29'}, crosshair`;
+}
+// Pick a tool and a little card pops up above the tray showing what it does
+const DEMO_TEXT = { pen: 'Pen: clean, thin lines', pencil: 'Pencil: soft, sketchy lines', sharpie: 'Sharpie: thick, bold lines',
+  highlighter: 'Highlighter: see-through color for marking things', eraser: 'Eraser: rub out what you drew', pin: 'Pin: tap a note to pin it in place' };
+function toolDemo(k) {
+  const el = $('toolDemo'), c = inkPrefs().color; clearTimeout(el._t);
+  if (!DEMO_TEXT[k]) { el.className = ''; return; }
+  const line = 'M14 46 C40 14 64 58 92 30 S140 18 166 40';
+  let art;
+  if (k === 'eraser') art = `<path d="${line}" stroke="#1f1f1f" stroke-width="3" fill="none" stroke-linecap="round"/><path class="dm-draw late" d="${line}" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" pathLength="1"/>`;
+  else if (k === 'pin') art = `<rect x="62" y="16" width="56" height="42" rx="2" fill="#fff3a8" transform="rotate(-3 90 37)"/><path d="M72 34 H106 M72 44 H98" stroke="rgba(0,0,0,.3)" stroke-width="2"/><g class="dm-pin"><g transform="translate(77 -6)">${pinPaths(c)}</g></g>`;
+  else if (k === 'highlighter') art = `<g fill="#9a9a9a"><rect x="20" y="22" width="140" height="6" rx="2"/><rect x="20" y="38" width="110" height="6" rx="2"/></g><path class="dm-draw" d="M18 25 H162" stroke="${c}" stroke-width="15" opacity=".42" pathLength="1" fill="none" style="mix-blend-mode:multiply"/>`;
+  else { const t = INK_TOOLS[k]; art = `<path class="dm-draw" d="${line}" stroke="${c}" stroke-width="${t.w * 1.25}" opacity="${t.op}" fill="none" stroke-linecap="round" pathLength="1"${k === 'pencil' ? ' filter="url(#dmPencil)"' : ''}/>`; }
+  el.innerHTML = `<svg viewBox="0 0 180 64" width="180" height="64"><defs><filter id="dmPencil"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></defs>${art}</svg><span>${DEMO_TEXT[k]}</span>`;
+  el.style.bottom = ($('inkDock').offsetHeight + 70) + 'px';      // above the tools sticking up out of the tray        // just above the tray, however tall it is
+  el.className = ''; void el.offsetWidth; el.className = 'show';
+  el._t = setTimeout(() => { el.className = ''; }, 2600);
+}
 const inkPrefs = () => (S.inkPrefs = S.inkPrefs || { tool: 'none', color: '#1f1f1f' });
 const inkKey = () => isBoard() ? 'board' : 'cal:' + (S.calMonth || dateKey().slice(0, 7));
 function pathD(p) {
@@ -3190,7 +3621,7 @@ function pathD(p) {
 }
 function strokeAttrs(s) {
   const t = INK_TOOLS[s.t];
-  return `stroke="${s.c}" stroke-width="${t.w}" opacity="${t.op}" fill="none" stroke-linecap="round" stroke-linejoin="round"${s.t === 'pencil' ? ' filter="url(#pencilF)"' : ''}`;
+  return `stroke="${s.c}" stroke-width="${t.w}" opacity="${t.op}" fill="none" stroke-linecap="round" stroke-linejoin="round"${s.t === 'pencil' ? ' filter="url(#pencilF)"' : ''}${s.t === 'highlighter' ? ' style="mix-blend-mode:multiply"' : ''}`;
 }
 const inkShown = (key, s) => key !== 'board' || shownHere(s);
 function inkInner(key) {
@@ -3200,13 +3631,16 @@ function inkInner(key) {
 }
 function renderDock() {
   const dock = $('inkDock'), p = inkPrefs();
+  if (p.tool === 'pin' && !isBoard()) p.tool = 'none';             // pins are for Board notes
   $('inkWrap').style.display = isInk() ? 'block' : 'none';
-  dock.style.setProperty('--inkc', p.tool === 'none' ? '#d6d6d6' : p.tool === 'eraser' ? '#999' : p.color);
-  document.body.classList.toggle('inking', isInk() && p.tool !== 'none');
+  dock.style.setProperty('--inkc', p.tool === 'none' || p.tool === 'pin' ? '#d6d6d6' : p.tool === 'eraser' ? '#999' : p.color);
+  document.body.classList.toggle('inking', isInk() && p.tool !== 'none' && p.tool !== 'pin');
   document.body.classList.toggle('erasing', isInk() && p.tool === 'eraser');
-  const icon = w => `<svg width="20" height="12"><path d="M2 9Q10 1 18 7" stroke="currentColor" stroke-width="${w}" fill="none" stroke-linecap="round"/></svg>`;
-  const tools = [['none', 'Off', ''], ['pen', 'Pen', icon(1.6)], ['sharpie', 'Sharpie', icon(4.5)], ['pencil', 'Pencil', icon(1.2)], ['eraser', 'Eraser', '']];
-  dock.innerHTML = tools.map(([k, n, ic]) => `<button class="tool${p.tool === k ? ' on' : ''}" data-tool="${k}">${ic}${n}</button>`).join('')
+  document.body.classList.toggle('pinning', isBoard() && p.tool === 'pin');
+  document.body.style.setProperty('--toolcur', toolCursor(p.tool, p.color) || 'auto');
+  const tools = [['none', 'Off'], ['pen', 'Pen'], ['pencil', 'Pencil'], ['sharpie', 'Sharpie'], ['highlighter', 'Highlighter'], ['eraser', 'Eraser'], ...(isBoard() ? [['pin', 'Pin']] : [])];
+  dock.innerHTML = tools.map(([k, n], i) => `<button class="tool obj t-${k}${p.tool === k ? ' on' : ''}" data-tool="${k}" style="--a:${fanA(i, tools.length)}deg;--dy:${fanY(i, tools.length)}px" title="${n}" aria-pressed="${p.tool === k}">${k === 'none' ? '<span class="off">Off</span>'
+      : `<svg viewBox="0 0 22 64" aria-hidden="true">${toolInner(k, p.color)}</svg>`}<small>${n}</small></button>`).join('')
     + '<span class="sep"></span>'
     + INK_COLORS.map(c => `<button class="sw${p.color === c ? ' on' : ''}" data-ink="${c}" style="background:${c}" title="Ink color"></button>`).join('')
     + `<input type="color" id="inkColor" value="${p.color}" title="Any color">`
@@ -3214,7 +3648,11 @@ function renderDock() {
 }
 $('inkDock').addEventListener('click', e => {
   const p = inkPrefs(), b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.tool) p.tool = b.dataset.tool;
+  if (b.dataset.tool) {
+    p.tool = b.dataset.tool;
+    if (p.tool === 'highlighter' && /^#(1f1f1f|2563eb|7c3aed)$/i.test(p.color)) p.color = '#facc15';   // dark highlighter hides what it marks
+    persist(); renderDock(); return toolDemo(p.tool);
+  }
   else if (b.dataset.ink) { p.color = b.dataset.ink; if (p.tool === 'none' || p.tool === 'eraser') p.tool = 'pen'; }
   else if (b.id === 'inkClear') {
     const key = inkKey();
@@ -3300,6 +3738,8 @@ const setView = v => { if (isHub()) S.hubView = v; else S.trees[S.current].view 
 function applyView() {
   const v = getView(); if (!v) return;
   world.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.z})`;
+  const far = !isHub() && v.z < .5;                  // zoomed far out: cards show just their names
+  if (view.classList.contains('far') !== far) { view.classList.toggle('far', far); if (VROOT && !isPage()) drawEdges(); }
   const g = GRID * v.z, G = g * 5;
   view.style.backgroundSize = `${G}px ${G}px, ${G}px ${G}px, ${g}px ${g}px, ${g}px ${g}px`;
   view.style.backgroundPosition = `${v.x}px ${v.y}px`;
@@ -3309,12 +3749,12 @@ function fit() {
   walkVis(VROOT, n => {
     const el = nodesEl.querySelector(`[data-id="${n.id}"]`);
     minX = Math.min(minX, n.x); minY = Math.min(minY, n.y);
-    maxX = Math.max(maxX, n.x + W); maxY = Math.max(maxY, n.y + (el ? el.offsetHeight : 60));
+    maxX = Math.max(maxX, n.x + (el ? el.offsetWidth : W)); maxY = Math.max(maxY, n.y + (el ? el.offsetHeight : 60));
   });
   const vw = view.clientWidth, vh = view.clientHeight, bw = maxX - minX, bh = maxY - minY;
   // Never shrink below a readable size; if the tree is bigger than the screen, start at the top card and drag to see more
   const z = Math.max(0.8, Math.min(1, (vw - 120) / bw, (vh - 140) / bh));
-  const x = bw * z <= vw - 60 ? (vw - bw * z) / 2 - minX * z : vw / 2 - (VROOT.x + W / 2) * z;
+  const x = bw * z <= vw - 60 ? (vw - bw * z) / 2 - minX * z : vw / 2 - (VROOT.x + cardW(VROOT.id) / 2) * z;
   const y = bh * z <= vh - 100 ? (vh - 40 - bh * z) / 2 - minY * z : 40 - minY * z;
   setView({ z, x, y });
   applyView();
@@ -3432,7 +3872,8 @@ nodesEl.addEventListener('click', e => {
     case 'rename': editTitle(v.id); break;
     case 'link': openLinkDialog(v.src); break;
     case 'open': openTree(v.link, true); break;
-    case 'collapse': v.src.collapsed = !v.src.collapsed; tidy(); commit(); break;
+    case 'collapse': v.src.collapsed = !v.src.collapsed; SHOWACTS = null; tidy(); commit(); break;
+    case 'more': SHOWACTS = SHOWACTS === v.id ? null : v.id; render(); break;
     case 'del':
       v.parentArr.splice(v.parentArr.indexOf(v.src), 1); tidy(); commit();
       break;
@@ -3478,8 +3919,9 @@ document.addEventListener('pointerdown', e => {
 
 // ---------- Trees ----------
 function openTree(id, push) {
-  const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS || id === FOREST;
-  if (id === FRIENDS) cloudInit();
+  const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS || id === FOREST || id === ACCOUNT;
+  if (id === FRIENDS || id === ACCOUNT) cloudInit();
+  if (id === ACCOUNT) ACC_MSG = null;
   if (id === CAL && S.current !== CAL) DAYVIEW = null;   // the Calendar opens on the month, not a day
   if (id === HUB && S.current !== HUB) { LIFE = null; LIFE_ANIM = true; S.lifeFocus = null; }   // opens on today, at the zoom you left it   // the tree grows in each time you open it
   if (!special && !S.trees[id]) return;
@@ -3595,7 +4037,7 @@ function displayCardHTML(msg) {
     <form class="fr-form" data-form="dname" style="margin-top:14px"><input name="dn" data-k="dn" placeholder="Your name" maxlength="40" autocomplete="given-name"><button class="btn">Save</button></form>${msg}</div>`;
 }
 function frSay(m) { F.msg = m || ''; rf(); }
-function rf() { renderGate(); if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
+function rf() { renderGate(); if (isAccount()) renderAccount(); if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
 
 function loadLib() {
   if (window.supabase) return Promise.resolve();
@@ -3774,7 +4216,7 @@ function scheduleSync(delay = 800) {
 }
 function runSyncNow() { clearTimeout(syncTimer); runSync(); }
 // don't pull changes in while you're mid-drag, mid-stroke or writing on a note
-const syncBusy = () => !!(inkDraw || ndraw || ndrag || pdrag || EDIT ||
+const syncBusy = () => !!(inkDraw || ndraw || ndrag || pdrag || pinDrag || EDIT ||
   (document.activeElement && document.activeElement.closest && document.activeElement.closest('#board, #cal') && document.activeElement.matches('input, textarea, [contenteditable="true"]')));
 async function runSync() {
   if (!F.me || !F.sb) return;
@@ -3809,7 +4251,7 @@ function renderViewBar() {
   const name = F.names[VIEW.id] || 'friend';
   bar.style.display = 'flex';
   bar.innerHTML = `${avatar(name)}<span>Sending notes to <b>@${esc(name)}</b></span>
-    <span class="hint">${!VIEW.loaded ? 'Loading…' : `🔒 Only you and @${esc(name)} can see these notes. They land in their Social section.`}</span>
+    <span class="hint">${!VIEW.loaded ? 'Loading…' : `🔒 Only you and @${esc(name)} can see these notes. They land in their Friends section.`}</span>
     <button class="back" data-vb="back">← Back to mine</button>`;
 }
 $('viewBar').addEventListener('click', e => {
@@ -3823,8 +4265,8 @@ function renderBoardTabs() {
   t.style.display = on ? 'flex' : 'none';
   if (!on) return;
   const unread = inboxList().filter(m => !m.seen).length, social = boardNotes(true).filter(x => isSocial(x.n)).length;
-  t.innerHTML = `<button data-bm="mine" class="${socialMode() ? '' : 'on'}">Mine</button>
-    <button data-bm="social" class="${socialMode() ? 'on' : ''}">Social${unread ? ` <span class="n">${unread}</span>` : social ? ` <span style="opacity:.55">${social}</span>` : ''}</button>`;
+  t.innerHTML = `<button data-bm="mine" class="${socialMode() ? '' : 'on'}">${esc((F.me && (F.dn[F.me.id] || F.me.username)) || 'Mine')}</button>
+    <button data-bm="social" class="${socialMode() ? 'on' : ''}">Friends${unread ? ` <span class="n">${unread}</span>` : social ? ` <span style="opacity:.55">${social}</span>` : ''}</button>`;
 }
 $('boardTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-bm]'); if (!b) return;
@@ -4140,6 +4582,80 @@ function renderGate() {
   if (keep) { const i = g.querySelector(`[data-k="${CSS.escape(keep.k)}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 
+// ---- Account page: what we call you, username, password, sign out ----
+var ACC_MSG = null;                                 // { k: 'dn' | 'un' | 'pw', t: text, ok: true when it worked }
+function renderAccount() {
+  const el = $('account');
+  if (!F.me || !F.sb || !F.user) { el.innerHTML = `<div class="acc"><p class="fr-muted">Sign in to see your account.</p></div>`; return; }
+  const me = F.me, dn = F.dn[me.id] || '', md = F.user.app_metadata || {};
+  const m = k => ACC_MSG && ACC_MSG.k === k ? `<p class="acc-msg${ACC_MSG.ok ? ' ok' : ''}">${esc(ACC_MSG.t)}</p>` : '';
+  const google = (md.providers || [md.provider]).includes('google');
+  const look = getLook();
+  el.innerHTML = `<div class="acc">
+    <div class="acc-head">${avatar(dn || me.username)}<div style="min-width:0"><h2>${esc(dn || '@' + me.username)}</h2>
+      <p class="fr-muted">@${esc(me.username)}${F.user.email ? ' · ' + esc(F.user.email) : ''}</p></div></div>
+    <section class="fr-card"><h3>Appearance</h3><p class="fr-muted">Saved on this device.</p>
+      <div class="acc-looks">${[['light', 'Light'], ['dark', 'Dark'], ['earthy', 'Earthy']].map(([k, l]) =>
+        `<button class="acc-look${look === k ? ' on' : ''}" data-pick="${k}" aria-pressed="${look === k}"><i class="lk-${k}"></i>${l}</button>`).join('')}</div></section>
+    ${F.noDN ? '' : `<section class="fr-card"><h3>What we call you</h3><p class="fr-muted">Used in your greeting and shown to friends.</p>
+      <form class="fr-form" data-acc="dn"><input name="v" value="${esc(dn)}" maxlength="40" placeholder="Your name" autocomplete="given-name"><button class="btn">Save</button></form>${m('dn')}</section>`}
+    <section class="fr-card"><h3>Username</h3><p class="fr-muted">Friends add you with this. Changing it keeps all your friends.</p>
+      <form class="fr-form" data-acc="un"><span class="acc-at">@</span><input name="v" value="${esc(me.username)}" maxlength="20" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="btn">Save</button></form>${m('un')}</section>
+    <section class="fr-card"><h3>Password</h3><p class="fr-muted">${google ? 'You joined with Google. Set a password to also sign in with your email.' : 'Change the password you sign in with.'}</p>
+      <form class="fr-form" data-acc="pw"><input name="v" type="password" placeholder="New password (6+ characters)" autocomplete="new-password"><button class="btn">Save</button></form>${m('pw')}</section>
+    <section class="fr-card acc-out"><div><h3>Sign out</h3><p class="fr-muted">You can sign back in any time.</p></div><button class="btn acc-signout" data-acc-out>Sign out</button></section>
+  </div>`;
+}
+document.addEventListener('submit', async e => {
+  const f = e.target.closest('#account [data-acc]'); if (!f) return;
+  e.preventDefault();
+  if (!F.sb || !F.me) return;
+  const k = f.dataset.acc, val = f.elements.v.value.trim(), btn = f.querySelector('button');
+  const say = (t, ok) => { ACC_MSG = { k, t, ok: !!ok }; renderAccount(); renderChrome(); };
+  btn.disabled = true;
+  try {
+    if (k === 'dn') {
+      const dn = val.replace(/\s+/g, ' ').slice(0, 40); if (!dn) return say('Type a name first.');
+      const { error } = await F.sb.from('profiles').update({ display_name: dn }).eq('id', F.me.id);
+      if (error) return say(error.message);
+      F.dn[F.me.id] = dn; return say('Saved.', true);
+    }
+    if (k === 'un') {
+      const u = val.toLowerCase().replace(/^@/, '');
+      if (u === F.me.username) return say('That’s already your username.', true);
+      if (!/^[a-z0-9_]{3,20}$/.test(u)) return say('Usernames use 3–20 letters, numbers or _.');
+      const { data, error } = await F.sb.from('profiles').update({ username: u }).eq('id', F.me.id).select('username');
+      if (error) return say(error.code === '23505' ? `@${u} is taken. Try another.` : /permission denied/i.test(error.message || '') ? 'Usernames can’t be changed yet: the database needs a quick update.' : error.message);
+      if (Array.isArray(data) && !data.length) return say('Usernames can’t be changed yet: the database needs a quick update.');
+      F.me.username = u; F.names[F.me.id] = u;
+      return say(`Saved. Friends now find you as @${u}.`, true);
+    }
+    if (k === 'pw') {
+      if (val.length < 6) return say('Use at least 6 characters.');
+      const { error } = await F.sb.auth.updateUser({ password: val });
+      if (error) return say(error.message);
+      return say('Password saved.', true);
+    }
+  } finally { btn.disabled = false; }
+});
+function getLook() { try { const k = localStorage.getItem('lifeTracker.look'); return k === 'dark' || k === 'earthy' ? k : 'light'; } catch { return 'light'; } }
+function setLook(k) {                                // Light / Dark / Earthy, remembered on this device
+  try { localStorage.setItem('lifeTracker.look', k); } catch {}
+  if (k === 'light') document.documentElement.removeAttribute('data-look'); else document.documentElement.setAttribute('data-look', k);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = k === 'dark' ? '#1a1a1a' : k === 'earthy' ? '#efe5d1' : '#fbfaf6';
+}
+setLook(getLook());
+document.addEventListener('click', e => {
+  const b = e.target.closest('#account [data-pick]'); if (!b) return;
+  setLook(b.dataset.pick); renderAccount();
+});
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#account [data-acc-out]') || !F.sb) return;
+  if (VIEW) leaveFriendSpace();
+  ACC_MSG = null; F.sel = null;
+  await F.sb.auth.signOut();
+});
+
 // ---- Invite links: <site>#join=<connection code>&from=<username> ----
 const SITE = 'https://elyk1029.github.io/life-tracker/';     // where Life Tracker is hosted
 const INVKEY = 'lifeTracker.invitedBy';
@@ -4288,9 +4804,9 @@ function frSpaceHTML() {
   const status = F.syncErr ? `<p class="fr-msg">Sync problem: ${esc(F.syncErr)}</p>` : '';
   return `<div class="fr-main"><h2>${mine ? 'Your Board &amp; Calendar' : name}</h2>
     <p class="fr-sub">${mine
-      ? 'Your Board and Calendar are private. Notes friends send you land in the Social section of your Board, with their name on them. Friends can see when you’re busy (never what it is), and can ask to add things to your calendar.'
+      ? 'Your Board and Calendar are private. Notes friends send you land in the Friends section of your Board, with their name on them. Friends can see when you’re busy (never what it is), and can ask to add things to your calendar.'
       : `Send ${name} sticky notes, or ask to add something to their calendar. 🔒 You only see when ${name} is busy, never what it is, and never their own notes.`}</p>
-    <div class="fr-opens">${mine ? tile('myboard', 'My Board', 'Mine + Social sticky notes', noteArt) + tile('mycal', 'My Calendar', 'Finished notes &amp; drawings', calArt)
+    <div class="fr-opens">${mine ? tile('myboard', 'My Board', 'Yours + friends’ sticky notes', noteArt) + tile('mycal', 'My Calendar', 'Finished notes &amp; drawings', calArt)
       : tile('fboard', `Send ${name} a note`, 'Notes you sent them', noteArt) + tile('fcal', `${name}'s calendar`, 'See when they’re busy · ask to add an event', calArt)}</div>${status}
   </div>`;
 }
