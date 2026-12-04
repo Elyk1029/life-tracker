@@ -573,6 +573,80 @@
   .hm-links button:hover { border-color: #bbb; }
   .hm-links em { font-style: normal; background: #e8473c; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
 
+  /* ---------- My Life: a minimalist tree (months = branches, weeks = twigs) ---------- */
+  #life { flex: 1; overflow: auto; display: none; background: #fcfbf8; }
+  .life-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 18px 16px 24px; }
+  .life-head { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; }
+  .life-head b { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: .5px; }
+  .life-head button { width: 28px; height: 28px; border-radius: 50%; color: var(--mut); font-size: 18px; }
+  .life-head button:hover { background: #f0eee9; color: var(--text); }
+  .life-head span { margin-left: 8px; }
+  .lifetree { width: min(640px, 100%); height: auto; display: block; margin-top: 4px; user-select: none; }
+  .lifetree path { fill: none; stroke-linecap: round; }
+  .lifetree .br { stroke: #b9b2a6; stroke-width: 2.4; }
+  .lifetree .br.now, .lifetree .br.sel { stroke: #3d3a35; stroke-width: 2.8; }
+  .lifetree .br.fut, .lifetree .tw.fut { stroke-dasharray: none; opacity: .45; }
+  .lifetree .tw { stroke: #cfc9be; stroke-width: 1.5; }
+  .lifetree .hit { stroke: transparent; stroke-width: 22; cursor: pointer; pointer-events: stroke; }
+  .lifetree circle.hit { fill: transparent; stroke: none; pointer-events: all; }
+  .lifetree .dot { cursor: pointer; }
+  .lifetree .dot .o { fill: #fff; stroke: #b9b2a6; stroke-width: 1.5; transition: r .15s; }
+  .lifetree .dot.full .o { fill: #2f9e63; stroke: #2f9e63; }
+  .lifetree .dot.part .o { stroke: #2f9e63; }
+  .lifetree .dot .half { fill: #2f9e63; stroke: none; pointer-events: none; }
+  .lifetree .dot.none .o { stroke: #3d3a35; }
+  .lifetree .dot.empty .o { fill: #f3f1ec; stroke: #ddd7cc; }
+  .lifetree .dot.fut { opacity: .5; }
+  .lifetree .dot.now .o { stroke: #e8473c; stroke-width: 2.2; }
+  .lifetree .dot.sel .o, .lifetree .dot:hover .o { r: 8.5; }
+  .lifetree .ml { font-size: 12px; fill: #8c867c; text-anchor: middle; cursor: pointer; letter-spacing: .3px; }
+  .lifetree .ml.now, .lifetree .ml.sel { fill: #1f1f1f; font-weight: 700; }
+  .lifetree .ml.fut { opacity: .55; }
+  .lifetree .trunk { cursor: pointer; }
+  .lifetree .trunk circle { fill: #fff; stroke: #e4dfd5; stroke-width: 1.2; }
+  .lifetree .trunk:hover circle { stroke: #b9b2a6; }
+  .lifetree .yr { font-size: 12px; text-anchor: middle; fill: #8c867c; letter-spacing: 1px; }
+  /* grows in when you open it: branches draw out, then twigs, then the dots appear */
+  .lifetree.grow .br, .lifetree.grow .tw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: lifeDraw .7s ease-out forwards; animation-delay: calc(var(--i) * 45ms); }
+  .lifetree.grow .tw { animation-delay: calc(300ms + var(--i) * 45ms); }
+  .lifetree.grow .dot, .lifetree.grow .ml { opacity: 0; animation: pop .4s ease-out forwards; animation-delay: calc(550ms + var(--i) * 45ms); }
+  .lifetree.grow .dot.fut { animation-name: popf; }
+  @keyframes lifeDraw { to { stroke-dashoffset: 0; } }
+  @keyframes pop { to { opacity: 1; } }
+  @keyframes popf { to { opacity: .5; } }
+  .life-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 12px; color: var(--mut); margin-top: 6px; }
+  .life-key span { display: flex; align-items: center; gap: 6px; }
+  .life-key .k { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #b9b2a6; background: #fff; }
+  .life-key .k.full { background: #2f9e63; border-color: #2f9e63; }
+  .life-key .k.part { border-color: #2f9e63; background: linear-gradient(90deg, #fff 50%, #2f9e63 50%); }
+  .life-key .k.none { border-color: #3d3a35; }
+  .life-key .k.empty { background: #f3f1ec; border-color: #ddd7cc; }
+  .life-panel { width: 0; overflow: hidden; flex: none; background: #fff; border-left: 1px solid var(--line); transition: width .25s ease; position: relative; }
+  .life-panel.open { width: 340px; overflow-y: auto; padding: 22px 20px 40px; }
+  .life-panel h3 { margin: 0 30px 4px 0; font-size: 20px; font-weight: 600; }
+  .life-panel .lp-sub { margin: 0 0 12px; color: var(--mut); font-size: 13px; }
+  .life-panel .lp-h { margin: 20px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--mut); }
+  .life-panel .lp-x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; font-size: 20px; color: var(--mut); }
+  .life-panel .lp-x:hover { background: #f2f2f2; color: var(--text); }
+  .lp-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #f3f3f3; }
+  .lp-row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lp-row .d { font-size: 12px; color: var(--mut); }
+  .lp-row.on .t { color: var(--mut); text-decoration: line-through; }
+  .lp-ck { width: 20px; height: 20px; flex: none; border: 1.5px solid #bbb; border-radius: 5px; display: flex; align-items: center; justify-content: center; }
+  .lp-ck { position: relative; }
+  .lp-ck .mk { left: -3px; top: -8px; width: 24px; height: 24px; opacity: 0; }
+  .lp-row.on .lp-ck .mk path { stroke-dashoffset: 0; }
+  .lp-row.on .lp-ck { border-color: #2f9e63; }
+  .lp-row.on .lp-ck .mk { opacity: 1; }
+  .lp-ck .mk path { stroke: #2f9e63; }
+  .lp-add { width: 100%; margin-top: 8px; padding: 8px 10px; border: 1px dashed #d6d6d6; border-radius: 8px; font: inherit; outline: none; }
+  .lp-add:focus { border-style: solid; border-color: #999; }
+  .lp-empty { margin: 4px 0; font-size: 13px; color: #b0b0b0; }
+  .lp-week { margin-top: 10px; padding: 8px 10px; border-radius: 10px; }
+  .lp-week.hl { background: #f6f4ef; }
+  .lp-week h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+  .lp-week h4 span { font-weight: 400; color: var(--mut); font-size: 12px; }
+
   /* ---------- Sign-in screen: shown before anything else ---------- */
   #gate { position: fixed; inset: 0; z-index: 200000; display: none; overflow: auto; padding: 24px 14px;
     background-color: #fbf8f2; flex-direction: column; align-items: center; justify-content: center;
@@ -702,6 +776,11 @@
     #viewBar { padding: 8px 10px; gap: 8px; }
     #viewBar .hint { order: 9; width: 100%; font-size: 12px; }
     /* pop-up panels fit the screen */
+    #life { flex-direction: column; }
+    .life-panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto !important; max-height: 0; border-left: 0; border-top: 1px solid var(--line);
+      border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.15); z-index: 60; transition: max-height .3s ease; }
+    .life-panel.open { max-height: 62dvh; padding: 18px 16px 30px; }
+    .lifetree .ml { font-size: 15px; }
     #themePanel { width: auto; left: 8px !important; right: 8px; max-height: 75dvh; overflow-y: auto; }
     dialog { max-width: 94vw; }
   }
@@ -756,6 +835,7 @@
     <div id="cal"></div>
     <div id="friends"></div>
     <div id="home"></div>
+    <div id="life"></div>
     <div id="trayWrap"><div id="noteTray"></div></div>
     <div id="boardTabs"></div>
     <div id="trash" title="Drop a sticky note here to delete it"><svg viewBox="0 0 64 76" fill="none" stroke="#3a3a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -783,7 +863,7 @@
 </dialog>
 
 <script>
-const APP_VERSION = '2026-12-04c';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-04d';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -863,7 +943,7 @@ const FRIENDS = 'friends';                           // shared boards with frien
 const HOME = 'home';                                 // the page you land on: today's progress
 const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS, isHome = () => S.current === HOME;
 const isInk = () => isBoard() || isCal();            // pages with themes and the drawing dock
-const isPage = () => isInk() || isFr() || isHome();
+const isPage = () => isInk() || isFr() || isHome() || S.current === HUB;   // My Life is now a drawn tree page
 const isHub = () => S.current === HUB;
 const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends'
   : (S.trees[id] ? S.trees[id].root.title : '(deleted)');
@@ -1009,6 +1089,8 @@ function render() {
   $('cal').style.display = isCal() ? 'block' : 'none';
   $('friends').style.display = isFr() ? 'block' : 'none';
   $('home').style.display = isHome() ? 'block' : 'none';
+  $('life').style.display = isHub() ? 'flex' : 'none';
+  if (isHub()) { renderLife(); return renderChrome(); }
   if (isFr()) { renderFriends(); return renderChrome(); }
   if (isHome()) { renderHome(); return renderChrome(); }
   if (isBoard()) { renderBoard(); return renderChrome(); }
@@ -1052,7 +1134,7 @@ function renderChrome() {
   $('themeBtn').style.display = isInk() ? '' : 'none';
   if (!isInk()) $('themePanel').classList.remove('open');
   renderDock(); renderViewBar();
-  $('scale').style.display = isHub() ? '' : 'none';
+  $('scale').style.display = 'none';
   $('scale').innerHTML = [...SCALES].map(s => `<button data-s="${s}" class="${s === S.scale ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('');
 
   const openNotes = boardNotes(true).filter(x => !x.done && !isSocial(x.n)).length;
@@ -1229,6 +1311,120 @@ function goToNote(id) {                              // open the Board at a note
   const el = board.querySelector(`.note[data-id="${CSS.escape(id)}"]`);
   if (el) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3400); }
 }
+// ---------- My Life: a tree. Each month is a branch, each week a twig with a dot ----------
+var LIFE = null, LIFE_ANIM = true;                  // LIFE: what the panel shows { kind: 'year' } | { kind: 'month', m, w }
+function weeksOf(y, m) {                             // the weeks of a month (Sunday to Saturday, cut to the month)
+  const first = new Date(y, m, 1), last = new Date(y, m + 1, 0), out = [];
+  const s = new Date(y, m, 1 - first.getDay());
+  while (s <= last) {
+    const e = new Date(s); e.setDate(s.getDate() + 6);
+    out.push({ from: dateKey(s < first ? first : s), to: dateKey(e > last ? last : e) });
+    s.setDate(s.getDate() + 7);
+  }
+  return out;
+}
+function notesBetween(from, to) {                    // your own daily notes in a date range
+  const out = [];
+  Object.keys(S.goals).sort().forEach(k => {
+    if (k.length === 10 && k >= from && k <= to) (S.goals[k] || []).forEach(n => { if (!isSocial(n)) out.push({ n, key: k }); });
+  });
+  return out;
+}
+const tally = list => ({ t: list.length, d: list.filter(x => isDone(x.n)).length });
+const mKey = (y, m) => `${y}-${pad(m + 1)}`;
+function renderLife() {
+  const T = dateKey(), y = S.lifeYear || +T.slice(0, 4), cy = +T.slice(0, 4), cm = +T.slice(5, 7) - 1;
+  const C = 300, R0 = 62, R1 = 214;
+  const rad = a => a * Math.PI / 180;
+  const at = (a, r) => [C + r * Math.cos(rad(a)), C + r * Math.sin(rad(a))];
+  const f = n => n.toFixed(1);
+  let branches = '', twigs = '', dots = '', labels = '', year = { t: 0, d: 0 };
+  for (let m = 0; m < 12; m++) {
+    const a = -90 + m * 30, key = mKey(y, m), weeks = weeksOf(y, m);
+    const now = y === cy && m === cm, fut = y > cy || (y === cy && m > cm);
+    const tm = tally([...notesBetween(key + '-01', key + '-31'), ...(S.goals[key] || []).filter(n => !isSocial(n)).map(n => ({ n }))]);
+    year.t += tm.t; year.d += tm.d;
+    // a gently curved branch
+    const P0 = at(a, R0), P1 = at(a, R1), Q = at(a + (m % 2 ? 5 : -5), (R0 + R1) / 2);
+    const bez = t => [0, 1].map(i => (1 - t) ** 2 * P0[i] + 2 * (1 - t) * t * Q[i] + t * t * P1[i]);
+    const sel = LIFE && LIFE.kind === 'month' && LIFE.m === m;
+    const d = `M${f(P0[0])} ${f(P0[1])}Q${f(Q[0])} ${f(Q[1])} ${f(P1[0])} ${f(P1[1])}`;
+    branches += `<path class="br${now ? ' now' : ''}${fut ? ' fut' : ''}${sel ? ' sel' : ''}" d="${d}" pathLength="1" style="--i:${m}"/>`
+      + `<path class="hit" d="${d}" data-life="month" data-m="${m}"/>`;
+    weeks.forEach((w, i) => {
+      const t = 0.3 + 0.66 * (i + 0.5) / weeks.length, [bx, by] = bez(t);
+      const ta = a + (i % 2 ? 34 : -34), len = 26, ex = bx + len * Math.cos(rad(ta)), ey = by + len * Math.sin(rad(ta));
+      const wt = tally(notesBetween(w.from, w.to)), wNow = T >= w.from && T <= w.to, wFut = w.from > T;
+      const st = !wt.t ? 'empty' : wt.d === wt.t ? 'full' : wt.d ? 'part' : 'none';
+      const wSel = sel && LIFE.w === i;
+      twigs += `<path class="tw${wFut ? ' fut' : ''}" d="M${f(bx)} ${f(by)}L${f(ex)} ${f(ey)}" pathLength="1" style="--i:${m}"/>`;
+      dots += `<g class="dot ${st}${wNow ? ' now' : ''}${wFut ? ' fut' : ''}${wSel ? ' sel' : ''}" data-life="week" data-m="${m}" data-w="${i}" style="--i:${m}">
+        <circle class="hit" cx="${f(ex)}" cy="${f(ey)}" r="13"/><circle class="o" cx="${f(ex)}" cy="${f(ey)}" r="6.5"/>
+        ${st === 'part' ? `<path class="half" d="M${f(ex)} ${f(ey - 6.5)}A6.5 6.5 0 0 1 ${f(ex)} ${f(ey + 6.5)}Z"/>` : ''}</g>`;
+    });
+    const [lx, ly] = at(a, R1 + 24);
+    labels += `<text class="ml${now ? ' now' : ''}${fut ? ' fut' : ''}${sel ? ' sel' : ''}" x="${f(lx)}" y="${f(ly + 4)}" data-life="month" data-m="${m}">${new Date(2000, m, 1).toLocaleDateString(undefined, { month: 'short' })}</text>`;
+  }
+  const yPct = year.t ? Math.round(year.d / year.t * 100) : 0;
+  const icon = $('logo').innerHTML;
+  const svg = `<svg viewBox="52 52 496 496" class="lifetree${LIFE_ANIM ? ' grow' : ''}">
+    ${branches}${twigs}${dots}${labels}
+    <g class="trunk" data-life="year"><circle cx="${C}" cy="${C}" r="${R0 - 6}"/>
+      <g transform="translate(${C - 22} ${C - 36}) scale(.92)" fill="none" stroke="#1f1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+      <text x="${C}" y="${C + 26}" class="yr">${y}</text></g>
+  </svg>`;
+  LIFE_ANIM = false;
+  $('life').innerHTML = `<div class="life-main">
+      <div class="life-head"><button data-life="prev" title="Previous year">‹</button><b>${y}</b><button data-life="next" title="Next year">›</button>
+        <span>${yPct}% of ${year.t} goals done</span></div>
+      ${svg}
+      <div class="life-key"><span><i class="k full"></i>done</span><span><i class="k part"></i>some done</span><span><i class="k none"></i>to do</span><span><i class="k empty"></i>no goals</span></div>
+    </div>
+    <div class="life-panel${LIFE ? ' open' : ''}">${LIFE ? lifePanel(y) : ''}</div>`;
+  if (LIFE && LIFE.w != null) { const h = $('life').querySelector('.lp-week.hl'); if (h) h.scrollIntoView({ block: 'nearest' }); }
+}
+function lifePanel(y) {
+  const row = (n, sub) => `<div class="lp-row${isDone(n) ? ' on' : ''}"><button class="lp-ck" data-life="tick" data-id="${n.id}">${MARK}</button>
+    <span class="t">${esc(n.title)}</span>${sub ? `<span class="d">${sub}</span>` : ''}</div>`;
+  const add = (key, ph) => `<input class="lp-add" data-key="${key}" placeholder="${ph}">`;
+  const close = '<button class="lp-x" data-life="close" title="Close">×</button>';
+  if (LIFE.kind === 'year') {
+    const g = (S.goals[String(y)] || []).filter(n => !isSocial(n));
+    return `${close}<h3>${y}</h3><p class="lp-sub">Goals for the whole year</p>
+      ${g.map(n => row(n)).join('') || '<p class="lp-empty">No year goals yet.</p>'}${add(String(y), '+ Add a year goal')}`;
+  }
+  const key = mKey(y, LIFE.m), mg = (S.goals[key] || []).filter(n => !isSocial(n));
+  const name = new Date(y, LIFE.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const short = k => keyDate(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+  const weeks = weeksOf(y, LIFE.m).map((w, i) => {
+    const list = notesBetween(w.from, w.to), t = tally(list);
+    return `<div class="lp-week${LIFE.w === i ? ' hl' : ''}"><h4 data-life="week" data-m="${LIFE.m}" data-w="${i}">Week ${i + 1}
+        <span>${short(w.from)} – ${short(w.to)}${t.t ? ` · ${t.d}/${t.t}` : ''}</span></h4>
+      ${list.map(x => row(x.n, short(x.key))).join('') || '<p class="lp-empty">Nothing this week.</p>'}</div>`;
+  }).join('');
+  return `${close}<h3>${name}</h3>
+    <h4 class="lp-h">Month goals</h4>${mg.map(n => row(n)).join('') || '<p class="lp-empty">None yet.</p>'}${add(key, '+ Add a month goal')}
+    <h4 class="lp-h">Weeks</h4>${weeks}`;
+}
+$('life').addEventListener('click', e => {
+  const b = e.target.closest('[data-life]'); if (!b) return;
+  const a = b.dataset.life, y = S.lifeYear || +dateKey().slice(0, 4);
+  if (a === 'prev' || a === 'next') { S.lifeYear = y + (a === 'next' ? 1 : -1); LIFE = null; LIFE_ANIM = true; return commit(); }
+  if (a === 'close') { LIFE = null; return renderLife(); }
+  if (a === 'year') { LIFE = { kind: 'year' }; return renderLife(); }
+  if (a === 'month') { LIFE = { kind: 'month', m: +b.dataset.m, w: null }; return renderLife(); }
+  if (a === 'week') { LIFE = { kind: 'month', m: +b.dataset.m, w: +b.dataset.w }; return renderLife(); }
+  if (a === 'tick') {
+    let n = null; Object.values(S.goals).forEach(arr => (arr || []).forEach(x => { if (x.id === b.dataset.id) n = x; }));
+    if (n) toggleNode(n);
+  }
+});
+$('life').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.matches('.lp-add')) return;
+  const title = e.target.value.trim(); if (!title) return;
+  const k = e.target.dataset.key; (S.goals[k] = S.goals[k] || []).push(mk(title.slice(0, 120)));
+  commit(); const i = $('life').querySelector(`.lp-add[data-key="${k}"]`); if (i) i.focus();
+});
 function toggleNode(n) {
   const v = V(n, null), s = stats(v, new Set()), complete = s.d === s.t;
   setAll(v, !complete, new Set());
@@ -2069,6 +2265,7 @@ document.addEventListener('pointerdown', e => {
 function openTree(id, push) {
   const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS;
   if (id === FRIENDS) cloudInit();
+  if (id === HUB && S.current !== HUB) { LIFE = null; LIFE_ANIM = true; }   // the tree grows in each time you open it
   if (!special && !S.trees[id]) return;
   S.current = id;
   if (push) S.trail.push(id); else S.trail = special ? [id] : [HUB, id];
