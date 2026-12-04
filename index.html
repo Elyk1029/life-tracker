@@ -678,6 +678,72 @@
 
   /* ---------- My Life: a minimalist tree (months = branches, weeks = twigs) ---------- */
   #life { flex: 1; overflow: auto; display: none; background: #fcfbf8; }
+  /* Forest */
+  #forest { flex: 1; overflow: auto; display: none; background: linear-gradient(#f4faef, #fbfaf6 40%); }
+  .fo { max-width: 920px; margin: 0 auto; padding: 22px 18px 60px; }
+  .fo-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .fo-head h2 { margin: 0; font: 700 40px/1 "Caveat", "Patrick Hand", cursive; color: #2f5a2a; }
+  .fo-stats { display: flex; gap: 8px; }
+  .fo-stats div { background: #fff; border: 1px solid #e3ead9; border-radius: 12px; padding: 6px 12px; text-align: center; min-width: 70px; }
+  .fo-stats b { display: block; font-size: 20px; color: #2f5a2a; }
+  .fo-stats span { font-size: 11px; color: var(--mut); }
+  .fo-field { position: relative; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 24px rgba(60,90,40,.15); aspect-ratio: 1000 / 420; min-height: 190px; background: #a9d877; }
+  .fr-scene { display: block; width: 100%; height: 100%; }
+  .fo-empty { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(255,255,255,.85); padding: 6px 14px; border-radius: 999px;
+    font-size: 13px; color: #3c5a32; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+  .fo-grown { margin: 14px auto 0; text-align: center; background: #fff8d6; border: 1px solid #f0e2a0; border-radius: 12px; padding: 10px 14px; font-weight: 600; color: #6b5a00; animation: foPop .5s cubic-bezier(.2,.9,.3,1.4); }
+  .fo-grow { display: flex; gap: 22px; align-items: center; margin-top: 18px; background: #fff; border: 1px solid #e3ead9; border-radius: 18px; padding: 16px 20px; }
+  .fo-pot { position: relative; flex: none; width: 210px; height: 230px; border-radius: 14px; background: linear-gradient(#eaf6ff, #f4fbef 70%, #d9c3a3 70%, #cdb08c); overflow: hidden; }
+  .fo-pot svg { position: absolute; left: 0; right: 0; bottom: 18px; width: 100%; height: 92%; }
+  .fo-pot svg g { transform-origin: 0 0; transform-box: view-box; }
+  .thirsty { filter: saturate(.45) brightness(.95); }
+  .fx-water .fo-pot svg > g { animation: foGrow .9s .5s cubic-bezier(.2,.9,.3,1.5) both; }
+  .fx-plant .fo-pot svg > g { animation: foPlant .6s cubic-bezier(.2,.9,.3,1.4) both; }
+  .fo-drops { position: absolute; inset: 0; pointer-events: none; }
+  .fo-drops i { position: absolute; top: -12px; width: 7px; height: 11px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #5bb4f0; opacity: 0; }
+  .fo-drops i:nth-child(1) { left: 34%; } .fo-drops i:nth-child(2) { left: 42%; animation-delay: .08s !important; } .fo-drops i:nth-child(3) { left: 50%; animation-delay: .16s !important; }
+  .fo-drops i:nth-child(4) { left: 58%; animation-delay: .04s !important; } .fo-drops i:nth-child(5) { left: 66%; animation-delay: .2s !important; } .fo-drops i:nth-child(6) { left: 38%; animation-delay: .3s !important; }
+  .fo-drops i:nth-child(7) { left: 54%; animation-delay: .36s !important; } .fo-drops i:nth-child(8) { left: 62%; animation-delay: .26s !important; } .fo-drops i:nth-child(9) { left: 46%; animation-delay: .42s !important; }
+  .fx-water .fo-drops i { animation: foDrop .7s ease-in both; }
+  @keyframes foDrop { 0% { opacity: 0; transform: translateY(0); } 15% { opacity: .9; } 100% { opacity: 0; transform: translateY(190px); } }
+  @keyframes foGrow { 0% { transform: scale(.94); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
+  @keyframes foPlant { 0% { transform: translateY(20px) scale(.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes foPop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .fo-info { flex: 1; min-width: 0; }
+  .fo-kind { font: 700 32px/1 "Caveat", "Patrick Hand", cursive; color: #2f5a2a; }
+  .fo-day { color: var(--mut); font-size: 14px; margin: 4px 0 8px; }
+  .fo-bar { height: 10px; border-radius: 999px; background: #e8efe0; overflow: hidden; }
+  .fo-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7cc04f, #3f8a3b); transition: width .8s; }
+  .fo-msg { font-size: 14px; color: #4a5a44; margin: 10px 0 12px; }
+  .fo-water { padding: 12px 26px; border-radius: 999px; background: #2f8fd8; color: #fff; font: 600 16px system-ui, sans-serif; box-shadow: 0 4px 12px rgba(47,143,216,.35); }
+  .fo-water:hover:not(:disabled) { background: #2479bd; }
+  .fo-water:disabled { background: #e8efe0; color: #5c7a52; box-shadow: none; cursor: default; }
+  .fo-pick { margin-top: 18px; background: #fff; border: 1px solid #e3ead9; border-radius: 18px; padding: 18px 20px; text-align: center; }
+  .fo-pick h3 { margin: 0; font: 700 30px/1.1 "Caveat", "Patrick Hand", cursive; color: #2f5a2a; }
+  .fo-sub { color: var(--mut); font-size: 14px; margin: 4px 0 14px; }
+  .fo-packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; }
+  .fo-pack { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 8px 12px; border-radius: 6px 6px 12px 12px; background: var(--pk);
+    border: 2px solid transparent; box-shadow: 0 2px 0 rgba(0,0,0,.06), 0 4px 10px rgba(0,0,0,.06); transition: transform .15s, border-color .15s; }
+  .fo-pack::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 9px; border-radius: 6px 6px 0 0;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 4px, transparent 4px 8px); }
+  .fo-pack:hover { transform: translateY(-3px) rotate(-1deg); }
+  .fo-pack.on { border-color: #2f5a2a; transform: translateY(-4px); box-shadow: 0 8px 18px rgba(47,90,42,.25); }
+  .fo-pack .pk-top { font: 700 10px system-ui, sans-serif; letter-spacing: 2px; color: rgba(0,0,0,.45); margin-top: 6px; }
+  .fo-pack svg { width: 86px; height: 100px; margin: 2px 0; }
+  .fo-pack b { font: 700 22px/1 "Caveat", "Patrick Hand", cursive; color: #333; }
+  .fo-pack .pk-note { font-size: 11px; color: rgba(0,0,0,.55); margin-top: 3px; }
+  .fo-plant { margin-top: 16px; padding: 12px 28px; border-radius: 999px; background: #2f5a2a; color: #fff; font: 600 16px system-ui, sans-serif; }
+  .fo-plant:disabled { background: #e8efe0; color: #8aa07e; cursor: default; }
+  /* Forest card on Home */
+  .hm-tree { display: flex; align-items: center; gap: 12px; width: min(380px, 100%); margin: 14px auto 0; padding: 10px 14px; border-radius: 14px; background: #f2f9ec;
+    border: 1px solid #d6e9c6; text-align: left; cursor: pointer; }
+  .hm-tree svg { width: 52px; height: 58px; flex: none; }
+  .hm-tree span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .hm-tree b { color: #2f5a2a; }
+  .hm-tree em { font-style: normal; font-size: 12px; color: var(--mut); }
+  .hm-tree .go { flex: none; padding: 8px 14px; border-radius: 999px; background: #2f8fd8; color: #fff; font: 600 13px system-ui, sans-serif; font-style: normal; }
+  .hm-tree .go.ok { background: #e3f1d8; color: #3f8a3b; }
+  .hm-tree.done { background: #fff; }
   .life-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 18px 16px 24px; }
   .life-head { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 13px; }
   .life-head b { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: .5px; }
@@ -945,6 +1011,16 @@
     .note .item .ix { display: inline; padding: 0 4px; }
     #toast { bottom: 70px; max-width: 92vw; text-align: center; }
     #reqPop .rp-hi { font-size: 30px; }
+    .fo { padding: 14px 12px 40px; }
+    .fo-head h2 { font-size: 34px; }
+    .fo-stats div { min-width: 0; padding: 5px 9px; }
+    .fo-stats b { font-size: 17px; }
+    .fo-field { aspect-ratio: 1000 / 520; border-radius: 14px; }
+    .fo-grow { flex-direction: column; text-align: center; padding: 14px; gap: 12px; }
+    .fo-pot { width: 100%; max-width: 260px; height: 220px; }
+    .fo-water { width: 100%; padding: 14px; }
+    .fo-packs { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .fo-plant { width: 100%; }
     .whobar { margin-top: -14px; }
     .fcal-tip { font-size: 12px; padding: 0 8px; }
     .chip.busy, .chip.asked { font-size: 10px; padding: 1px 3px; }
@@ -1038,6 +1114,7 @@
     <div id="friends"></div>
     <div id="home"></div>
     <div id="life"></div>
+    <div id="forest"></div>
     <div id="trayWrap"><div id="noteTray"></div></div>
     <div id="boardTabs"></div>
     <div id="trash" title="Drop a sticky note here to delete it"><svg viewBox="0 0 64 76" fill="none" stroke="#3a3a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -1071,7 +1148,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-04q';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-04r';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -1185,10 +1262,12 @@ const BOARD = 'board', CAL = 'calendar';             // sticky-note board and th
 const FRIENDS = 'friends';                           // shared boards with friends (syncs online)
 const HOME = 'home';                                 // the page you land on: today's progress
 const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS, isHome = () => S.current === HOME;
+const FOREST = 'forest';                             // grow a tree a day at a time; finished trees make your forest
+const isForest = () => S.current === FOREST;
 const isInk = () => isBoard() || isCal();            // pages with themes and the drawing dock
-const isPage = () => isInk() || isFr() || isHome() || S.current === HUB;   // My Life is now a drawn tree page
+const isPage = () => isInk() || isFr() || isHome() || isForest() || S.current === HUB;   // My Life is now a drawn tree page
 const isHub = () => S.current === HUB;
-const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends'
+const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends' : id === FOREST ? 'Forest'
   : (S.trees[id] ? S.trees[id].root.title : '(deleted)');
 
 // ---------- View model ----------
@@ -1333,7 +1412,9 @@ function render() {
   $('friends').style.display = isFr() ? 'block' : 'none';
   $('home').style.display = isHome() ? 'block' : 'none';
   $('life').style.display = isHub() ? 'flex' : 'none';
+  $('forest').style.display = isForest() ? 'block' : 'none';
   if (isHub()) { renderLife(); return renderChrome(); }
+  if (isForest()) { renderForest(); return renderChrome(); }
   if (isFr()) { renderFriends(); return renderChrome(); }
   if (isHome()) { renderHome(); return renderChrome(); }
   if (isBoard()) { renderBoard(); return renderChrome(); }
@@ -1383,8 +1464,9 @@ function renderChrome() {
   const openNotes = boardNotes(true).filter(x => !x.done && !isSocial(x.n)).length;
   renderBoardTabs(); renderInbox();
   const side = id => id === HOME ? dailyProgress().pct + '%' : id === BOARD ? `${openNotes} open` : id === CAL ? ''
-    : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : pct(treeStats(id)) + '%';
-  const ids = [HOME, BOARD, CAL, FRIENDS, HUB, ...Object.keys(S.trees)];
+    : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : id === FOREST ? (forestWateredToday() ? `${fst().trees.length} 🌳` : '💧 water')
+    : pct(treeStats(id)) + '%';
+  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, HUB, ...Object.keys(S.trees)];
   $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
@@ -1532,6 +1614,7 @@ function renderHome() {
       <div class="hm-mid"><b>${p.pct}%</b><span>${p.done} of ${p.goals.length} done</span></div></div>
     <p class="hm-cap">Your daily goals completion</p>
     <p class="hm-cheer">${cheer}</p>
+    ${forestHomeCard()}
     ${!(GOOGLE_CLIENT_ID || MS_CLIENT_ID) ? '' : !gOn() && !oOn() && !S.gcalAsked ? `<div class="hm-g"><b>Connect your calendar</b><span>See your ${[GOOGLE_CLIENT_ID && 'Google', MS_CLIENT_ID && 'Outlook'].filter(Boolean).join(' or ')} events and birthdays here. Changes you make here show up there too.</span>
       <div>${GOOGLE_CLIENT_ID ? gStatusHTML() : ''}${MS_CLIENT_ID ? oStatusHTML() : ''}<button class="hm-g-later" data-g="later">Not now</button></div></div>`
       : (gOn() && (!gReady() || G.err === 'reconnect') ? `<div class="hm-g small">${gStatusHTML()}</div>` : '') + (oOn() && O.err === 'reconnect' ? `<div class="hm-g small">${oStatusHTML()}</div>` : '')}
@@ -1541,7 +1624,7 @@ function renderHome() {
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div>` : ''}
     <div class="hm-links">
-      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button>
+      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FOREST}">Forest</button>
       <button data-home="${FRIENDS}">Friends</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div>
   </div>`;
 }
@@ -1550,6 +1633,7 @@ $('home').addEventListener('click', e => {
   const a = b.dataset.home;
   if (a === 'note') return goToNote(b.dataset.id);
   if (a === 'inbox') return openInbox();
+  if (a === 'water') { e.stopPropagation(); return forestWater(); }
   openTree(a);
 });
 function goToNote(id) {                              // open the Board at a note and make it glow for a moment
@@ -1560,6 +1644,167 @@ function goToNote(id) {                              // open the Board at a note
   const el = board.querySelector(`.note[data-id="${CSS.escape(id)}"]`);
   if (el) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3400); }
 }
+// ---------- Forest: pick a seed packet, plant it, water it once a day. 30 days of water = a full tree, which joins your forest ----------
+const GROW_DAYS = 30;
+const SEEDS = {
+  oak:    { name: 'Oak',            note: 'Strong and steady',      trunk: '#7a5232', leaf: ['#4f9a45', '#3f8a3b', '#6bb553'], pack: '#d9ecc9' },
+  cherry: { name: 'Cherry Blossom', note: 'Pink every spring',      trunk: '#6e4433', leaf: ['#f4a7c0', '#f9c4d6', '#ec8db0'], pack: '#fbe0ea', bloom: 1 },
+  pine:   { name: 'Pine',           note: 'Evergreen, all year',    trunk: '#6b4428', leaf: ['#2f6f45', '#3b8052', '#285f3b'], pack: '#d3e6da', cone: 1 },
+  birch:  { name: 'Birch',          note: 'Bright, papery bark',    trunk: '#efebe3', leaf: ['#9ccc5a', '#b5d96f', '#86bd4a'], pack: '#eef5dc', birch: 1 },
+  maple:  { name: 'Maple',          note: 'Fiery autumn leaves',    trunk: '#6d4630', leaf: ['#e5683a', '#f08a3c', '#d4502f'], pack: '#fde3d2' },
+  apple:  { name: 'Apple',          note: 'Grows little red apples', trunk: '#73492f', leaf: ['#5aa64a', '#6fb85a', '#4a9440'], pack: '#e5f1d8', fruit: 1 },
+};
+function fst() {                                     // your forest: { cur: growing tree or null, trees: [grown], log: [days you watered] }
+  if (!S.forest || typeof S.forest !== 'object') S.forest = { cur: null, trees: [], log: [] };
+  const f = S.forest; f.trees = f.trees || []; f.log = f.log || []; return f;
+}
+const forestWateredToday = () => { const c = fst().cur; return !!(c && c.last === dateKey()); };
+function forestStreak() {                            // days in a row you've watered
+  const days = new Set(fst().log); let k = dateKey(), n = 0;
+  if (!days.has(k)) k = addDays(k, -1);
+  while (days.has(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+const daysBetween = (a, b) => Math.round((keyDate(b) - keyDate(a)) / 864e5);
+const rnd = seed => {                                // steady "random" per tree
+  let s = Math.abs([...String(seed)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) % 2147483646 + 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+};
+// one tree, drawn with its base at (0, 0). days: 0 (seed) → GROW_DAYS (full)
+function treeSVG(kind, days, id, thirsty) {
+  const K = SEEDS[kind] || SEEDS.oak, r = rnd(id || kind), d = Math.max(0, Math.min(GROW_DAYS, days));
+  const L = K.leaf, soil = '<ellipse cx="0" cy="2" rx="26" ry="6" fill="#8a6a4a" opacity=".55"/>';
+  if (d === 0) return `<g>${soil}<ellipse cx="0" cy="-1" rx="5.5" ry="4" fill="#7b5534"/><path d="M-3 -2q3 -3 6 0" stroke="#5d3f25" fill="none" stroke-width="1"/></g>`;
+  if (d <= 3) {                                      // a sprout: a stem and two leaves
+    const h = 6 + d * 5;
+    return `<g class="${thirsty ? 'thirsty' : ''}">${soil}<path d="M0 0 Q1 ${-h / 2} 0 ${-h}" stroke="#5f9a3a" stroke-width="2" fill="none"/>
+      <ellipse cx="-5" cy="${-h}" rx="5" ry="2.6" fill="#7cc04f" transform="rotate(-25 -5 ${-h})"/><ellipse cx="5" cy="${-h - 1}" rx="5" ry="2.6" fill="#8bcc5a" transform="rotate(25 5 ${-h - 1})"/></g>`;
+  }
+  const t = (d - 3) / (GROW_DAYS - 3), e = 1 - Math.pow(1 - t, 1.6);   // grows fast at first, then fills out
+  const H = 16 + 92 * e, w = 2.5 + 9 * e, R = 9 + 40 * e;
+  let trunk = `<path d="M${-w / 2} 0 L${-w * .3} ${-H} L${w * .3} ${-H} L${w / 2} 0Z" fill="${K.trunk}"/>`;
+  if (K.birch) trunk += Array.from({ length: Math.round(3 + 5 * e) }, (_, i) => `<rect x="${(r() - .5) * w * .5}" y="${-H * (i + .6) / (4 + 5 * e)}" width="${w * .45}" height="1.6" fill="#3b3b3b" opacity=".7"/>`).join('');
+  if (e > .35) trunk += `<path d="M0 ${-H * .55} Q${R * .35} ${-H * .7} ${R * .5} ${-H * .85}" stroke="${K.trunk}" stroke-width="${w * .35}" fill="none"/><path d="M0 ${-H * .62} Q${-R * .35} ${-H * .76} ${-R * .48} ${-H * .9}" stroke="${K.trunk}" stroke-width="${w * .3}" fill="none"/>`;
+  let crown = '';
+  if (K.cone) {                                      // pine: stacked triangles
+    const n = 3 + Math.round(e), top = -H - R * .9;
+    for (let i = 0; i < n; i++) {
+      const y = -H * .3 - (H * .7 + R * .9) * i / n, hw = R * (1.05 - i * .2);
+      crown += `<path d="M${-hw} ${y} L0 ${y - R * 1.05} L${hw} ${y}Z" fill="${L[i % 3]}"/>`;
+    }
+    crown += `<path d="M-4 ${top + 6} L0 ${top - 2} L4 ${top + 6}Z" fill="${L[1]}"/>`;
+  } else {                                           // round crowns made of overlapping puffs
+    const n = 7 + Math.round(6 * e), cy = -H - R * .35, ry = K.birch ? 1.25 : 1;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + r() * .6, dist = R * (.35 + r() * .45), pr = R * (.42 + r() * .22);
+      crown += `<circle cx="${(Math.cos(a) * dist).toFixed(1)}" cy="${(cy + Math.sin(a) * dist * .75 * ry).toFixed(1)}" r="${pr.toFixed(1)}" fill="${L[i % 3]}"/>`;
+    }
+    crown += `<circle cx="0" cy="${cy.toFixed(1)}" r="${(R * .55).toFixed(1)}" fill="${L[0]}"/>`;
+    if (K.bloom && e > .3) crown += Array.from({ length: Math.round(10 + 22 * e) }, () => { const a = r() * 6.28, q = r() * R * .95;
+      return `<circle cx="${(Math.cos(a) * q).toFixed(1)}" cy="${(cy + Math.sin(a) * q * .75).toFixed(1)}" r="${(1.2 + r() * 1.6).toFixed(1)}" fill="${r() > .5 ? '#fff' : '#ffe1ec'}"/>`; }).join('');
+    if (K.fruit && e > .6) crown += Array.from({ length: Math.round(4 + 8 * (e - .6) / .4) }, () => { const a = r() * 6.28, q = r() * R * .85;
+      return `<circle cx="${(Math.cos(a) * q).toFixed(1)}" cy="${(cy + Math.sin(a) * q * .7).toFixed(1)}" r="2.6" fill="#d63b2f"/>`; }).join('');
+  }
+  return `<g class="${thirsty ? 'thirsty' : ''}">${soil}${trunk}${crown}</g>`;
+}
+// the field: plain grass at first; each grown tree takes a spot, spreading out from the middle
+const FSLOTS = (() => {
+  const r = rnd('forest-field'), out = [];
+  for (let i = 0; i < 400 && out.length < 140; i++) {
+    const x = 40 + r() * 920, y = 205 + Math.pow(r(), .8) * 200, s = .35 + (y - 205) / 200 * .6;
+    if (out.some(p => Math.abs(p.x - x) < 46 * (s + p.s) / 2 && Math.abs(p.y - y) < 22)) continue;
+    out.push({ x, y, s });
+  }
+  return out.sort((a, b) => Math.hypot(a.x - 500, (a.y - 320) * 2.2) - Math.hypot(b.x - 500, (b.y - 320) * 2.2));
+})();
+function forestSceneSVG(trees) {
+  const placed = trees.slice(0, FSLOTS.length).map((t, i) => ({ t, ...FSLOTS[i] })).sort((a, b) => a.y - b.y);
+  const r = rnd('flowers'), flowers = Array.from({ length: 26 }, () => { const x = r() * 1000, y = 215 + r() * 195, c = ['#fff', '#ffd84d', '#f7a6c1', '#b9a6ff'][Math.floor(r() * 4)];
+    return `<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><path d="M0 0v-6" stroke="#5c9a3c" stroke-width="1"/><circle cy="-7" r="2.2" fill="${c}"/></g>`; }).join('');
+  const tufts = Array.from({ length: 40 }, () => { const x = r() * 1000, y = 210 + r() * 200;
+    return `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l-3 -7 M${x.toFixed(0)} ${y.toFixed(0)} l0 -9 M${x.toFixed(0)} ${y.toFixed(0)} l3 -7" stroke="#5e9e3e" stroke-width="1.4" fill="none" opacity=".7"/>`; }).join('');
+  return `<svg class="fr-scene" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Your forest: ${trees.length} trees">
+    <defs><linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3f5"/><stop offset="1" stop-color="#eef8f0"/></linearGradient>
+      <linearGradient id="fgrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d877"/><stop offset="1" stop-color="#78b84f"/></linearGradient></defs>
+    <rect width="1000" height="420" fill="url(#fsky)"/>
+    <circle cx="860" cy="70" r="34" fill="#ffe08a"/><circle cx="860" cy="70" r="48" fill="#ffe08a" opacity=".25"/>
+    <g fill="#fff" opacity=".85"><ellipse cx="170" cy="70" rx="46" ry="14"/><ellipse cx="205" cy="60" rx="30" ry="14"/><ellipse cx="560" cy="45" rx="38" ry="11"/><ellipse cx="590" cy="38" rx="22" ry="10"/></g>
+    <path d="M0 200 Q120 140 260 185 T520 175 T780 170 T1000 180 V230 H0Z" fill="#c4e3a0"/>
+    <path d="M0 215 Q180 175 360 205 T720 200 T1000 205 V240 H0Z" fill="#b2db86"/>
+    <rect y="205" width="1000" height="215" fill="url(#fgrass)"/>
+    ${tufts}${flowers}
+    ${placed.map(p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) scale(${p.s.toFixed(2)})"><title>${esc((SEEDS[p.t.kind] || SEEDS.oak).name)} · grown ${esc(shortDate(p.t.done))}</title>${treeSVG(p.t.kind, GROW_DAYS, p.t.id)}</g>`).join('')}
+  </svg>`;
+}
+function potBox(days) {                             // frame the tree: close up while it's small, pulling back as it grows
+  const d = Math.max(0, Math.min(GROW_DAYS, days)), e = d <= 3 ? 0 : 1 - Math.pow(1 - (d - 3) / (GROW_DAYS - 3), 1.6);
+  const tall = d <= 3 ? 12 + d * 6 : 16 + 92 * e + (9 + 40 * e) * 1.45, h = Math.max(70, Math.min(190, tall * 1.3)), w = h * 160 / 190;
+  return `${(-w / 2).toFixed(1)} ${(-h + h * .08).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
+}
+var FOREST_FX = null, FOREST_PICK = null;            // FOREST_FX: 'water' | 'plant' | 'grown' (a little animation); FOREST_PICK: the seed packet you tapped
+function renderForest() {
+  const f = fst(), c = f.cur, T = dateKey(), K = c && (SEEDS[c.kind] || SEEDS.oak);
+  const watered = forestWateredToday(), thirsty = c && c.days > 0 && c.last && daysBetween(c.last, T) >= 3, fx = FOREST_FX; FOREST_FX = null;
+  const streak = forestStreak(), left = c ? GROW_DAYS - c.days : 0;
+  const stats = `<div class="fo-stats"><div><b>${f.trees.length}</b><span>tree${f.trees.length === 1 ? '' : 's'} grown</span></div>
+    <div><b>${streak}</b><span>day streak</span></div><div><b>${f.log.length}</b><span>days watered</span></div></div>`;
+  const packs = Object.entries(SEEDS).map(([k, s]) => `<button class="fo-pack${FOREST_PICK === k ? ' on' : ''}" data-fo="pick" data-k="${k}" style="--pk:${s.pack}">
+      <span class="pk-top">SEEDS</span><svg viewBox="-60 -140 120 150">${treeSVG(k, GROW_DAYS, 'pack-' + k)}</svg>
+      <b>${esc(s.name)}</b><span class="pk-note">${esc(s.note)}</span></button>`).join('');
+  const grow = c ? `<div class="fo-grow${fx ? ' fx-' + fx : ''}">
+      <div class="fo-pot"><svg viewBox="${potBox(c.days)}">${treeSVG(c.kind, c.days, c.id, thirsty)}</svg>
+        <div class="fo-drops">${'<i></i>'.repeat(9)}</div></div>
+      <div class="fo-info"><div class="fo-kind">${esc(K.name)}</div>
+        <div class="fo-day">${c.days === 0 ? 'Just planted' : `Day ${c.days} of ${GROW_DAYS}`}</div>
+        <div class="fo-bar"><i style="width:${(c.days / GROW_DAYS * 100).toFixed(1)}%"></i></div>
+        <p class="fo-msg">${watered ? `Watered today ✓ Come back tomorrow. ${left} more ${left === 1 ? 'day' : 'days'} until it's fully grown.`
+          : thirsty ? `Your ${esc(K.name)} is thirsty! Give it some water. It hasn't grown since ${esc(shortDate(c.last))}.`
+          : c.days === 0 ? 'Water it once a day. After 30 days of water it\'s a full tree.' : `Water it today to help it grow. ${left} more ${left === 1 ? 'day' : 'days'} to go.`}</p>
+        <button class="fo-water" data-fo="water"${watered ? ' disabled' : ''}>${watered ? 'Watered today' : '💧 Water'}</button></div></div>`
+    : `<div class="fo-pick"><h3>${f.trees.length ? 'Plant your next tree' : 'Pick a seed packet to plant'}</h3>
+      <p class="fo-sub">Water it once a day. After ${GROW_DAYS} days of water it becomes a full tree and joins your forest.</p>
+      <div class="fo-packs">${packs}</div>
+      <button class="fo-plant" data-fo="plant"${FOREST_PICK ? '' : ' disabled'}>${FOREST_PICK ? `🌱 Plant ${esc(SEEDS[FOREST_PICK].name)}` : 'Pick a seed packet'}</button></div>`;
+  $('forest').innerHTML = `<div class="fo">
+    <div class="fo-head"><h2>Your Forest</h2>${stats}</div>
+    <div class="fo-field">${forestSceneSVG(f.trees)}${f.trees.length ? '' : '<div class="fo-empty">An empty field, for now. Every tree you grow is planted here.</div>'}</div>
+    ${fx === 'grown' && f.trees.length ? `<div class="fo-grown">🌳 Your ${esc((SEEDS[f.trees[f.trees.length - 1].kind] || SEEDS.oak).name)} is fully grown and planted in your forest!</div>` : ''}
+    ${grow}
+  </div>`;
+}
+function forestWater() {                             // once a day
+  const f = fst(), c = f.cur, T = dateKey();
+  if (!c) return openTree(FOREST);
+  if (c.last === T) return toast('Already watered today. Come back tomorrow!');
+  c.days = Math.min(GROW_DAYS, c.days + 1); c.last = T;
+  if (!f.log.includes(T)) f.log.push(T); if (f.log.length > 800) f.log = f.log.slice(-800);
+  if (c.days >= GROW_DAYS) {                          // fully grown: it joins the forest, and you pick your next seed
+    f.trees.push({ id: c.id, kind: c.kind, start: c.start, done: T });
+    f.cur = null; FOREST_PICK = null; FOREST_FX = 'grown';
+    toast(`Your ${(SEEDS[c.kind] || SEEDS.oak).name} is fully grown! 🌳`);
+  } else { FOREST_FX = 'water'; toast(c.days === 1 ? 'Watered! Your seed sprouted 🌱' : `Watered! Day ${c.days} of ${GROW_DAYS}`); }
+  commit();
+}
+$('forest').addEventListener('click', e => {
+  const b = e.target.closest('[data-fo]'); if (!b) return;
+  const a = b.dataset.fo, f = fst();
+  if (a === 'pick') { FOREST_PICK = b.dataset.k; return renderForest(); }
+  if (a === 'plant' && FOREST_PICK && !f.cur) {
+    f.cur = { id: uid(), kind: FOREST_PICK, start: dateKey(), days: 0, last: null };
+    FOREST_PICK = null; FOREST_FX = 'plant'; toast('Planted! Now give it some water 💧'); return commit();
+  }
+  if (a === 'water') forestWater();
+});
+function forestHomeCard() {                          // the daily nudge on Home
+  const c = fst().cur, done = forestWateredToday();
+  if (!c) return `<button class="hm-tree" data-home="${FOREST}"><svg viewBox="${potBox(3)}">${treeSVG('oak', 3, 'home-seed')}</svg>
+    <span><b>${fst().trees.length ? 'Plant your next tree' : 'Grow your forest'}</b><em>Pick a seed packet and plant it</em></span><i class="go">🌱 Plant</i></button>`;
+  const K = SEEDS[c.kind] || SEEDS.oak;
+  return `<div class="hm-tree${done ? ' done' : ''}" data-home="${FOREST}" role="button" tabindex="0"><svg viewBox="${potBox(c.days)}">${treeSVG(c.kind, c.days, c.id)}</svg>
+    <span><b>${done ? `${esc(K.name)} watered ✓` : `Water your ${esc(K.name)}`}</b><em>${c.days ? `Day ${c.days} of ${GROW_DAYS}` : 'Just planted'}${forestStreak() > 1 ? ` · ${forestStreak()} day streak` : ''}</em></span>
+    ${done ? '<i class="go ok">✓</i>' : '<button class="go" data-home="water">💧 Water</button>'}</div>`;
+}
+
 // ---------- My Life: a tree you can zoom. Year: months are branches, weeks are dots. Month: weeks are branches, days are dots. Week: days are branches, goals are dots ----------
 var LIFE = null, LIFE_ANIM = true;   // LIFE: what the panel shows {kind:'year'} | {kind:'month', m, w} | {kind:'week', from, to} | {kind:'day', d}; LIFE_ANIM: true | 'in' | 'out'
 const ZOOMS = ['Year', 'Month', 'Week'];
@@ -3222,7 +3467,7 @@ document.addEventListener('pointerdown', e => {
 
 // ---------- Trees ----------
 function openTree(id, push) {
-  const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS;
+  const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS || id === FOREST;
   if (id === FRIENDS) cloudInit();
   if (id === CAL && S.current !== CAL) DAYVIEW = null;   // the Calendar opens on the month, not a day
   if (id === HUB && S.current !== HUB) { LIFE = null; LIFE_ANIM = true; S.lifeFocus = null; }   // opens on today, at the zoom you left it   // the tree grows in each time you open it
