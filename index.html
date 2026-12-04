@@ -70,7 +70,8 @@
   .overall { font-size: 13px; color: var(--mut); }
 
   /* Whiteboard — graph paper: bold line every 5 squares, fine line every square */
-  #view { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; background-color: #fff;
+  #view [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
+  #view { position: relative; flex: 1; overflow: hidden; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; background-color: #fff;
     background-image:   /* fainter paper here so the cards are easy to read */
       linear-gradient(#e1eaf4 1px, transparent 1px), linear-gradient(90deg, #e1eaf4 1px, transparent 1px),
       linear-gradient(#f2f6fa 1px, transparent 1px), linear-gradient(90deg, #f2f6fa 1px, transparent 1px); }
@@ -577,6 +578,10 @@
   #inkDock .tool.obj.on:hover svg { transform: translateY(-48px) scale(1.12); }
   #inkDock .tool .off { position: relative; top: var(--dy, 0px); }
   #inkDock .tool.obj:hover small { color: #1f1f1f; }
+  /* tools spread across the whole oval; the colors sit on their own row underneath */
+  #inkDock { flex-wrap: wrap; width: min(600px, 100vw); padding: 28px 56px 12px; row-gap: 8px; }
+  #inkDock .tool.obj { flex: 1 1 0; min-width: 0; }
+  #inkDock .tool.obj + .sep { flex-basis: 100%; height: 0; margin: 0; background: none; }
   #inkDock .tool.obj small { font-size: 10.5px; line-height: 1.2; }
   #inkDock .tool.obj.on small { color: #fff; background: #1f1f1f; border-radius: 999px; padding: 0 7px; font-weight: 700; }
   #inkDock .tool .off { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 0 14px; border-radius: 50%; border: 2px solid #ccc; font-size: 11px; font-weight: 700; color: #666; background: #fff; margin: -18px 0 0 !important; transition: transform .25s cubic-bezier(.3,1.5,.5,1); }
@@ -1144,7 +1149,10 @@
       border-radius: 50% 50% 0 0 / 100% 100% 0 0; padding: 22px 34px 12px; width: min(460px, 100vw); }   /* a half oval holding the tools */
     #inkDock .tool { padding: 8px 10px; }
     #inkDock .sw { width: 24px; height: 24px; }
-    #inkDock .tool.obj + .sep { flex-basis: 100%; height: 6px; margin: 0; background: none; }   /* colors on their own row */
+    #inkDock { padding: 24px 14px 10px; }
+    #inkDock .tool.obj { padding: 0 1px; }
+    #inkDock .tool.obj small { font-size: 9px; letter-spacing: -.1px; }
+    #inkDock .tool .off { width: 28px; height: 28px; font-size: 10px; }
     #trash { left: 14px; bottom: 14px; }
     #doneBin { right: 14px; bottom: 14px; }
     #undoBtn span { display: none; }
@@ -1307,7 +1315,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-05e';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-05g';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -3778,7 +3786,14 @@ view.addEventListener('wheel', e => {
     return;
   }
   const r = view.getBoundingClientRect();
-  zoomAt(e.deltaY < 0 ? 1.1 : 1 / 1.1, e.clientX - r.left, e.clientY - r.top);
+  if (e.ctrlKey || e.metaKey) {                 // trackpad pinch (or Ctrl + wheel): zoom
+    const d = Math.max(-30, Math.min(30, e.deltaY));
+    return zoomAt(Math.exp(-d * 0.007), e.clientX - r.left, e.clientY - r.top);
+  }
+  // two-finger swipe or the scroll wheel: move around the tree (Shift + wheel goes sideways)
+  const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? view.clientHeight : 1;
+  const v = getView(); v.x -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * k; v.y -= (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * k;
+  applyView(); clearTimeout(view._wp); view._wp = setTimeout(persist, 300);
 }, { passive: false });
 $('scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setScale(b.dataset.s); });
 $('zIn').onclick = () => zoomAt(1.2, view.clientWidth / 2, view.clientHeight / 2);
