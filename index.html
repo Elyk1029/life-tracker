@@ -542,9 +542,172 @@
   dialog .btns { display: flex; gap: 14px; justify-content: flex-end; align-items: center; margin-top: 16px; color: var(--mut); }
   dialog .btns button:hover { color: var(--text); }
   dialog .primary { background: var(--text); color: #fff !important; padding: 6px 14px; border-radius: 6px; }
+
+  /* ---------- Home: today's progress ---------- */
+  #home { flex: 1; overflow: auto; display: none; background: #fbfaf7; }
+  .home { max-width: 520px; margin: 0 auto; padding: 34px 20px 60px; text-align: center; }
+  .hm-hi { margin: 0; font: 700 40px/1.05 "Caveat", "Patrick Hand", cursive; }
+  .hm-date { margin: 4px 0 18px; color: var(--mut); }
+  .hm-ring { position: relative; width: min(280px, 74vw); margin: 0 auto; }
+  .ring { display: block; width: 100%; height: auto; }
+  .ring path { fill: none; stroke-width: 20; stroke-linecap: butt; }
+  .ring .rest { stroke: #ebe8e2; }
+  .ring .got { stroke: #6cbf8b; animation: grow .6s ease-out both; animation-delay: var(--d); }
+  .ring .got.full { stroke: #2f9e63; }
+  @keyframes grow { from { opacity: 0; } }
+  .hm-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .hm-mid b { font-size: 46px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .hm-mid span { color: var(--mut); font-size: 13px; margin-top: 6px; }
+  .hm-cap { margin: 16px 0 2px; font-weight: 600; }
+  .hm-cheer { margin: 0 0 20px; color: var(--mut); font-size: 13px; }
+  .hm-list { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .hm-goal { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  .hm-goal:hover { border-color: #cfcfcf; }
+  .hm-goal i { width: 16px; height: 16px; flex: none; background: var(--n); border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  .hm-goal .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hm-goal .c { color: var(--mut); font-size: 13px; }
+  .hm-goal.done .t { color: var(--mut); text-decoration: line-through; }
+  .hm-goal.done .c { color: #2f9e63; font-weight: 700; }
+  .hm-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
+  .hm-links button { padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); }
+  .hm-links button:hover { border-color: #bbb; }
+  .hm-links em { font-style: normal; background: #e8473c; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+
+  /* ---------- Sign-in screen: shown before anything else ---------- */
+  #gate { position: fixed; inset: 0; z-index: 200000; display: none; overflow: auto; padding: 24px 14px;
+    background-color: #fbf8f2; flex-direction: column; align-items: center; justify-content: center;
+    background-image: linear-gradient(#e9e1d2 1px, transparent 1px), linear-gradient(90deg, #e9e1d2 1px, transparent 1px);
+    background-size: 24px 24px; }
+  body.gated #gate { display: flex; }
+  body.gated .app { visibility: hidden; }
+  #gate .brand { display: flex; flex-direction: column; align-items: center; margin-bottom: 18px; text-align: center; }
+  #gate .brand svg { width: 64px; height: 64px; }
+  #gate .brand h1 { margin: 6px 0 2px; font: 700 44px/1 "Caveat", "Patrick Hand", cursive; }
+  #gate .brand p { margin: 0; color: var(--mut); }
+  #gate .fr-setup { width: 100%; max-width: 380px; margin: 0; }
+  #gate .deco { display: flex; gap: 10px; margin-top: 22px; }
+  #gate .deco i { width: 38px; height: 38px; background: var(--n); transform: rotate(var(--r)); box-shadow: 0 5px 8px -5px rgba(0,0,0,.3); }
+
+  /* ---------- Board: Mine / Social switch ---------- */
+  #boardTabs { position: absolute; left: 14px; bottom: 16px; z-index: 39; display: none; gap: 2px; padding: 3px;
+    background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
+  #boardTabs button { padding: 5px 14px; border-radius: 999px; font-size: 13px; color: #555; display: flex; align-items: center; gap: 6px; }
+  #boardTabs button.on { background: #1f1f1f; color: #fff; }
+  #boardTabs .n { background: #e8473c; color: #fff; border-radius: 999px; font-size: 11px; padding: 0 6px; line-height: 17px; }
+  .note.flash { animation: flash 1.6s ease-out 2; }
+  @keyframes flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,71,60,0); } 30% { box-shadow: 0 0 0 8px rgba(232,71,60,.45); } }
+
+  /* ---------- Inbox (top bar) ---------- */
+  .inbox { position: relative; width: 38px; height: 38px; border-radius: 8px; color: #555; display: flex; align-items: center; justify-content: center; flex: none; }
+  .inbox:hover { background: #f0f0f0; color: var(--text); }
+  .inbox b { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #e8473c;
+    color: #fff; font-size: 11px; line-height: 18px; text-align: center; display: none; }
+  .inbox b.on { display: block; }
+  .inbox.bump { animation: bump .5s cubic-bezier(.2,.9,.3,1.6); }
+  @keyframes bump { 40% { transform: scale(1.35); } }
+  #inboxPanel { position: fixed; top: 56px; right: 10px; width: 330px; max-width: calc(100vw - 20px); max-height: 70vh; overflow: auto; display: none;
+    background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.16); z-index: 1000; }
+  #inboxPanel.open { display: block; }
+  #inboxPanel .hd { display: flex; align-items: center; padding: 12px 14px 8px; font-weight: 600; }
+  #inboxPanel .hd button { margin-left: auto; font-size: 12px; color: var(--mut); font-weight: 400; }
+  #inboxPanel .msg { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; cursor: pointer; border-top: 1px solid #f2f2f2; width: 100%; text-align: left; }
+  #inboxPanel .msg:hover { background: #fafafa; }
+  #inboxPanel .msg.new { background: #fff8f0; }
+  #inboxPanel .msg .av { flex: none; }
+  #inboxPanel .msg .w { min-width: 0; flex: 1; }
+  #inboxPanel .msg .who { font-size: 13px; }
+  #inboxPanel .msg .when { font-size: 11px; color: var(--mut); }
+  #inboxPanel .msg .mininote { margin-top: 6px; padding: 6px 9px; background: var(--n); font: 19px/1.1 "Caveat", "Patrick Hand", cursive;
+    box-shadow: 0 3px 6px -3px rgba(0,0,0,.25); transform: rotate(-1deg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #inboxPanel .empty { padding: 18px 14px 22px; color: var(--mut); font-size: 13px; }
+
+  /* ---------- "You got a new message": the note pops up, then flies into the inbox ---------- */
+  #msgPop { position: fixed; inset: 0; z-index: 150000; display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(25,22,18,.45); opacity: 0; transition: opacity .3s; padding: 20px; }
+  #msgPop.show { display: flex; }
+  #msgPop.in { opacity: 1; }
+  #msgPop.out { opacity: 0; transition: opacity .45s .25s; }
+  #msgPop .mp-head { color: #fff; font-size: 15px; letter-spacing: .3px; margin-bottom: 4px; text-transform: uppercase; opacity: .9; }
+  #msgPop .mp-from { color: #fff; font-size: 22px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  #msgPop .mp-note { --n: #fff3a8; width: min(300px, 82vw); min-height: 220px; padding: 18px 20px; background: var(--n); color: #2b2b2b;
+    font-family: "Caveat", "Patrick Hand", cursive; font-size: 24px; box-shadow: 0 30px 50px -20px rgba(0,0,0,.6);
+    transform: scale(.4) rotate(-8deg); opacity: 0; transition: transform .5s cubic-bezier(.2,.9,.3,1.3), opacity .3s; }
+  #msgPop.in .mp-note { transform: scale(1) rotate(-2deg); opacity: 1; }
+  #msgPop .mp-note.fly { transition: transform .7s cubic-bezier(.6,0,.4,1), opacity .7s ease-in; }
+  #msgPop .mp-note b { display: block; font-size: 34px; line-height: 1.05; margin-bottom: 8px; }
+  #msgPop .mp-note .li { display: flex; gap: 8px; align-items: center; }
+  #msgPop .mp-note .li::before { content: ""; width: 14px; height: 14px; border: 2px solid #444; border-radius: 3px; flex: none; }
+  #msgPop .mp-note .tx { white-space: pre-wrap; margin-top: 6px; }
+  #msgPop .mp-note .by { margin-top: 14px; font-size: 20px; color: rgba(0,0,0,.55); }
+  #msgPop .mp-btns { display: flex; gap: 10px; margin-top: 22px; }
+  #msgPop .mp-btns button { padding: 9px 18px; border-radius: 999px; background: #fff; font-weight: 600; }
+  #msgPop .mp-btns button.ghost { background: rgba(255,255,255,.18); color: #fff; }
+  #msgPop.out .mp-btns, #msgPop.out .mp-head, #msgPop.out .mp-from { opacity: 0; transition: opacity .2s; }
+
+  /* ---------- Phones and small tablets ---------- */
+  .note, #noteTray .pad { touch-action: none; }       /* touch drags move the note instead of scrolling the page */
+  #trayWrap.open #noteTray { transform: translate(-50%, 0); }
+  #inkWrap.open #inkDock { transform: translate(-50%, 0); }
+  @media (max-width: 760px) {
+    .app { height: 100dvh; }
+    /* sidebar slides over the page instead of squeezing it */
+    aside { position: absolute; left: 0; top: 0; bottom: 0; z-index: 70; box-shadow: 6px 0 24px rgba(0,0,0,.18); width: 260px; }
+    .side-in { width: 260px; }
+    .app:not(.closed)::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.25); z-index: 65; }
+    #sideHandle { display: none; }
+    .tree-item { padding: 10px 8px; font-size: 16px; }
+    .tree-item .x { display: inline; padding: 4px; }
+    /* top bar */
+    .top { gap: 8px; padding: 0 10px; height: 50px; }
+    .toggle { width: 38px; height: 38px; font-size: 20px; }
+    .logo { width: 28px; height: 28px; }
+    .overall { display: none; }
+    .top .txt { font-size: 14px; padding: 8px 4px; white-space: nowrap; }
+    /* board */
+    .note { width: 200px; }
+    .note .nx { display: block; padding: 4px; }
+    .note .swatches { display: flex; }
+    #trayWrap { height: 26px; }
+    #noteTray { width: 100vw; height: 104px; gap: 6px; border-radius: 0 0 40% 40% / 0 0 70% 70%; padding-top: 14px; }
+    #noteTray .pad { width: 36px; height: 36px; }
+    #noteTray .hint { bottom: 22px; }
+    #inkWrap { height: 28px; }
+    #inkDock { width: min(370px, 98vw); padding: 0 10px 12px; gap: 2px; height: auto; min-height: 70px; flex-wrap: wrap; justify-content: center;
+      border-radius: 22px 22px 0 0; padding-top: 16px; }
+    #inkDock .tool { padding: 8px 10px; }
+    #inkDock .sw { width: 24px; height: 24px; }
+    #trash { right: 14px; bottom: 14px; }
+    .ntools button { padding: 7px 11px; font-size: 13px; }
+    #toast { bottom: 70px; max-width: 92vw; text-align: center; }
+    /* calendar */
+    .calpage { padding: 28px 6px 16px; }
+    .calpage::before, .calpage::after { left: 14px; right: 14px; }
+    .calhead { gap: 4px; }
+    .calhead h2 { font-size: 30px; min-width: 0; }
+    .calhead button { font-size: 28px; padding: 4px 10px; }
+    .calsum { font-size: 16px; margin-bottom: 10px; }
+    .dow { font-size: 14px; }
+    .cell { min-height: 64px; padding: 2px 3px 4px; }
+    .cell .num { font-size: 17px; min-width: 24px; }
+    .chip { font-size: 12px; padding: 1px 3px; }
+    .more, .opencount { font-size: 12px; }
+    .detail h3 { font-size: 26px; }
+    .minis { gap: 12px; }
+    .mini { width: calc(50% - 6px); }
+    /* friends */
+    .fr-wrap { flex-direction: column; gap: 18px; padding: 14px; }
+    .fr-side { width: 100%; position: static; }
+    .fr-open { width: 100%; }
+    .fr-opens { gap: 12px; }
+    #viewBar { padding: 8px 10px; gap: 8px; }
+    #viewBar .hint { order: 9; width: 100%; font-size: 12px; }
+    /* pop-up panels fit the screen */
+    #themePanel { width: auto; left: 8px !important; right: 8px; max-height: 75dvh; overflow-y: auto; }
+    dialog { max-width: 94vw; }
+  }
 </style>
 </head>
-<body>
+<body class="gated">
 <div class="app" id="app">
   <aside>
     <div class="side-in">
@@ -580,6 +743,8 @@
       <button class="txt" id="newNoteBtn">+ New note</button>
       <button class="txt" id="tidyBtn">Tidy</button>
       <button class="txt" id="fitBtn">Fit</button>
+      <button class="inbox" id="inboxBtn" title="Messages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 13l2.2-7.4A2 2 0 0 1 8.1 4h7.8a2 2 0 0 1 1.9 1.6L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/></svg><b id="inboxN"></b></button>
     </div>
     <div id="viewBar"></div>
     <div id="view">
@@ -590,7 +755,9 @@
     <div id="board"><div id="boardInner"></div></div>
     <div id="cal"></div>
     <div id="friends"></div>
+    <div id="home"></div>
     <div id="trayWrap"><div id="noteTray"></div></div>
+    <div id="boardTabs"></div>
     <div id="trash" title="Drop a sticky note here to delete it"><svg viewBox="0 0 64 76" fill="none" stroke="#3a3a3a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <g class="lid"><path d="M6 16Q32 10 58 16"/><path d="M24 12Q25 5 32 5Q39 5 40 12"/></g>
       <path d="M10 22L14 70Q15 73 19 73H45Q49 73 50 70L54 22Z" fill="#f4f4f2"/>
@@ -601,6 +768,9 @@
 
 <div id="palette"></div>
 <div id="themePanel"></div>
+<div id="inboxPanel"></div>
+<div id="msgPop"></div>
+<div id="gate"></div>
 
 <dialog id="linkDlg">
   <p>Link a tree to this goal</p>
@@ -613,6 +783,7 @@
 </dialog>
 
 <script>
+const APP_VERSION = '2026-12-04c';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -689,11 +860,12 @@ function persist() {   // returns false if the browser's storage is full
 function commit() { syncDone(); persist(); render(); }
 const BOARD = 'board', CAL = 'calendar';             // sticky-note board and the monthly summary
 const FRIENDS = 'friends';                           // shared boards with friends (syncs online)
-const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS;
+const HOME = 'home';                                 // the page you land on: today's progress
+const isBoard = () => S.current === BOARD, isCal = () => S.current === CAL, isFr = () => S.current === FRIENDS, isHome = () => S.current === HOME;
 const isInk = () => isBoard() || isCal();            // pages with themes and the drawing dock
-const isPage = () => isInk() || isFr();
+const isPage = () => isInk() || isFr() || isHome();
 const isHub = () => S.current === HUB;
-const treeName = id => id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends'
+const treeName = id => id === HOME ? 'Home' : id === HUB ? S.hubTitle : id === BOARD ? 'Board' : id === CAL ? 'Calendar' : id === FRIENDS ? 'Friends'
   : (S.trees[id] ? S.trees[id].root.title : '(deleted)');
 
 // ---------- View model ----------
@@ -836,7 +1008,9 @@ function render() {
   $('board').style.display = isBoard() ? 'block' : 'none';
   $('cal').style.display = isCal() ? 'block' : 'none';
   $('friends').style.display = isFr() ? 'block' : 'none';
+  $('home').style.display = isHome() ? 'block' : 'none';
   if (isFr()) { renderFriends(); return renderChrome(); }
+  if (isHome()) { renderHome(); return renderChrome(); }
   if (isBoard()) { renderBoard(); return renderChrome(); }
   if (isCal()) { renderCal(); return renderChrome(); }
   VROOT = build(); VMAP = {}; SEEN = new Set([S.current]);
@@ -881,10 +1055,11 @@ function renderChrome() {
   $('scale').style.display = isHub() ? '' : 'none';
   $('scale').innerHTML = [...SCALES].map(s => `<button data-s="${s}" class="${s === S.scale ? 'on' : ''}">${s[0].toUpperCase() + s.slice(1)}</button>`).join('');
 
-  const openNotes = boardNotes().filter(x => !x.done).length;
-  const side = id => id === BOARD ? `${openNotes} open` : id === CAL ? ''
+  const openNotes = boardNotes(true).filter(x => !x.done && !isSocial(x.n)).length;
+  renderBoardTabs(); renderInbox();
+  const side = id => id === HOME ? dailyProgress().pct + '%' : id === BOARD ? `${openNotes} open` : id === CAL ? ''
     : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : pct(treeStats(id)) + '%';
-  const ids = [BOARD, CAL, FRIENDS, HUB, ...Object.keys(S.trees)];
+  const ids = [HOME, BOARD, CAL, FRIENDS, HUB, ...Object.keys(S.trees)];
   $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
@@ -920,12 +1095,17 @@ function syncDone() {                      // remember the day each daily goal w
     });
   });
 }
-function boardNotes() {
+// Notes friends send you live in the Board's "Social" section; yours stay in "Mine"
+const myId = () => AUTHOR || localStorage.getItem('lifeTracker.account');
+const isSocial = x => !!(x && x.au && x.au !== myId());
+const socialMode = () => !VIEW && S.boardMode === 'social';
+const shownHere = x => VIEW || isSocial(x) === socialMode();   // which notes / drawings this Board view shows
+function boardNotes(all) {
   const T = dateKey(), out = [];
   Object.keys(S.goals).filter(k => k.length === 10 && k <= T).sort().forEach(k => {
     S.goals[k].forEach(n => {
       const done = isDone(n);
-      if (!done || n.doneAt === T) out.push({ n, key: k, arr: S.goals[k], done });
+      if ((!done || n.doneAt === T) && (all || shownHere(n))) out.push({ n, key: k, arr: S.goals[k], done });
     });
   });
   return out;
@@ -972,7 +1152,7 @@ function renderBoard() {
       ${done ? '<div class="clears">All done · moves to the Calendar tonight</div>'
              : '<input class="additem" placeholder="+ Add item" data-id="' + n.id + '">'}
       ${writing}${tools}
-      ${n.au && n.au !== (VIEW ? VIEW.id : AUTHOR) ? `<div class="addedby">– ${esc(F.names[n.au] || 'friend')}</div>` : ''}
+      ${n.au && n.au !== (VIEW ? VIEW.id : AUTHOR || localStorage.getItem('lifeTracker.account')) ?`<div class="addedby">– ${esc(F.names[n.au] || 'friend')}</div>` : ''}
       <svg class="nink${ed && EDMODE !== 'type' ? ' on' : ''}${EDMODE === 'erase' ? ' er' : ''}" data-id="${n.id}">${noteInk(n)}</svg>
       <div class="swatches">${STICKY.map(c => `<button data-act="sticky" data-id="${n.id}" data-c="${c}" class="${(n.sticky || STICKY[0]) === c ? 'on' : ''}" style="background:${c}" title="Note color"></button>`).join('')}</div>
     </div>`;
@@ -980,11 +1160,75 @@ function renderBoard() {
   ((S.ink || {}).board || []).forEach(s => s.pts.forEach(([x, y]) => { w = Math.max(w, x + 200); h = Math.max(h, y + 200); }));
   w = Math.max(w, board.clientWidth); h = Math.max(h, board.clientHeight);
   inner.style.width = w + 'px'; inner.style.height = h + 'px';
-  inner.innerHTML = (html || '<div class="empty-board">No notes yet. Click “+ New note” to start your day.</div>')
+  const empty = VIEW ? `No notes sent yet. Drag a sticky note down from the top or tap “+ New note”: only you and @${esc(F.names[VIEW.id] || 'them')} will see it.`
+    : socialMode() ? 'No notes from friends yet. When a friend sends you a sticky note, it lands here.'
+    : 'No notes yet. Click “+ New note” to start your day.';
+  inner.innerHTML = (html || `<div class="empty-board">${empty}</div>`)
     + `<svg class="inklayer" data-key="board" width="${w}" height="${h}">${inkInner('board')}</svg>`;
   persist();
 }
 const board = $('board');
+
+// ---------- Home: today's daily goals as a ring split into one slice per goal ----------
+function dailyProgress() {
+  const goals = boardNotes(true).filter(x => !isSocial(x.n)).map(({ n, done }) => {
+    const s = stats(V(n, null), new Set());
+    return { n, done, part: done ? 1 : s.t ? s.d / s.t : 0, d: s.d, t: s.t };
+  });
+  const sum = goals.reduce((a, g) => a + g.part, 0);
+  return { goals, done: goals.filter(g => g.done).length, pct: goals.length ? Math.round(sum / goals.length * 100) : 0 };
+}
+function ringSVG(goals) {
+  const C = 110, R = 86, gap = goals.length > 1 ? 5 : 0;
+  const pt = a => { const r = (a - 90) * Math.PI / 180; return `${(C + R * Math.cos(r)).toFixed(2)} ${(C + R * Math.sin(r)).toFixed(2)}`; };
+  const arc = (a0, a1) => a1 - a0 >= 359.9
+    ? `M${pt(0)} A${R} ${R} 0 1 1 ${pt(180)} A${R} ${R} 0 1 1 ${pt(359.99)}`
+    : `M${pt(a0)} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
+  if (!goals.length) return `<svg viewBox="0 0 220 220" class="ring"><path d="${arc(0, 360)}" class="rest"/></svg>`;
+  const each = 360 / goals.length;
+  return `<svg viewBox="0 0 220 220" class="ring">${goals.map((g, i) => {
+    const a0 = i * each + gap / 2, a1 = (i + 1) * each - gap / 2, fill = a0 + (a1 - a0) * g.part;
+    return `<path d="${arc(a0, a1)}" class="rest"/>${g.part > 0 ? `<path d="${arc(a0, Math.max(fill, a0 + 0.5))}" class="got${g.done ? ' full' : ''}" style="--d:${i * 70}ms"/>` : ''}`;
+  }).join('')}</svg>`;
+}
+function renderHome() {
+  const p = dailyProgress(), h = new Date().getHours();
+  const hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const who = F.me ? `, @${esc(F.me.username)}` : '';
+  const left = p.goals.length - p.done;
+  const cheer = !p.goals.length ? 'No daily goals yet. Add a sticky note to get started.'
+    : !left ? 'Every daily goal is done. Nice work!' : `${left} to go today.`;
+  const unread = inboxList().filter(m => !m.seen).length;
+  $('home').innerHTML = `<div class="home">
+    <p class="hm-hi">${hi}${who}</p>
+    <p class="hm-date">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+    <div class="hm-ring">${ringSVG(p.goals)}
+      <div class="hm-mid"><b>${p.pct}%</b><span>${p.done} of ${p.goals.length} done</span></div></div>
+    <p class="hm-cap">Your daily goals completion</p>
+    <p class="hm-cheer">${cheer}</p>
+    ${p.goals.length ? `<div class="hm-list">${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
+        <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
+        <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div>` : ''}
+    <div class="hm-links">
+      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button>
+      <button data-home="${FRIENDS}">Friends</button><button data-home="inbox">Messages${unread ? ` <em>${unread}</em>` : ''}</button></div>
+  </div>`;
+}
+$('home').addEventListener('click', e => {
+  const b = e.target.closest('[data-home]'); if (!b) return;
+  const a = b.dataset.home;
+  if (a === 'note') return goToNote(b.dataset.id);
+  if (a === 'inbox') return openInbox();
+  openTree(a);
+});
+function goToNote(id) {                              // open the Board at a note and make it glow for a moment
+  if (VIEW) leaveFriendSpace();
+  let n = null; Object.values(S.goals).forEach(a => (a || []).forEach(x => { if (x.id === id) n = x; }));
+  if (n) S.boardMode = isSocial(n) ? 'social' : 'mine';
+  openTree(BOARD);
+  const el = board.querySelector(`.note[data-id="${CSS.escape(id)}"]`);
+  if (el) { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3400); }
+}
 function toggleNode(n) {
   const v = V(n, null), s = stats(v, new Set()), complete = s.d === s.t;
   setAll(v, !complete, new Set());
@@ -1122,6 +1366,7 @@ function pickDue(n, el) {
 }
 dueInput.addEventListener('change', () => { if (dueNote) { dueNote.due = dueInput.value || null; commit(); } });
 $('newNoteBtn').onclick = () => {
+  S.boardMode = 'mine';
   const T = dateKey(), c = mk('New note');
   c.start = T; c.sticky = S.lastSticky || null;   // new notes use the last color you picked
   (S.goals[T] = S.goals[T] || []).push(c);
@@ -1157,6 +1402,7 @@ tray.addEventListener('pointerup', e => {
   setTimeout(() => $('trayWrap').classList.remove('away'), 350);
   const r = board.getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top + 20 || e.clientY > r.bottom) return;   // dropped off the board
+  S.boardMode = 'mine';
   const T = dateKey(), n = mk('New note');
   n.start = T; n.sticky = S.lastSticky = c;
   n.bx = Math.max(0, snap(e.clientX - r.left + board.scrollLeft - 115));
@@ -1536,8 +1782,9 @@ function strokeAttrs(s) {
   const t = INK_TOOLS[s.t];
   return `stroke="${s.c}" stroke-width="${t.w}" opacity="${t.op}" fill="none" stroke-linecap="round" stroke-linejoin="round"${s.t === 'pencil' ? ' filter="url(#pencilF)"' : ''}`;
 }
+const inkShown = (key, s) => key !== 'board' || shownHere(s);
 function inkInner(key) {
-  const strokes = (S.ink && S.ink[key]) || [];
+  const strokes = ((S.ink && S.ink[key]) || []).filter(s => inkShown(key, s));
   return `<defs><filter id="pencilF" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter></defs>` + strokes.map(s => `<path d="${pathD(s.pts)}" ${strokeAttrs(s)}/>`).join('');
 }
@@ -1561,9 +1808,9 @@ $('inkDock').addEventListener('click', e => {
   else if (b.dataset.ink) { p.color = b.dataset.ink; if (p.tool === 'none' || p.tool === 'eraser') p.tool = 'pen'; }
   else if (b.id === 'inkClear') {
     const key = inkKey();
-    const mine = ((S.ink && S.ink[key]) || []).filter(canRemove);
-    if (!mine.length) return;
-    S.ink[key] = S.ink[key].filter(s => !canRemove(s)); return commit();
+    const gone = s => canRemove(s) && inkShown(key, s);       // only what you can see and are allowed to remove
+    if (!((S.ink && S.ink[key]) || []).some(gone)) return;
+    S.ink[key] = S.ink[key].filter(s => !gone(s)); return commit();
   }
   persist(); renderDock();
 });
@@ -1576,7 +1823,7 @@ let inkDraw = null;
 const inkPt = (svg, e) => { const r = svg.getBoundingClientRect(); return [+(e.clientX - r.left).toFixed(1), +(e.clientY - r.top).toFixed(1)]; };
 function eraseAt(svg, key, [x, y]) {
   const arr = (S.ink && S.ink[key]) || [];
-  const keep = arr.filter(s => !canRemove(s) || !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 196));
+  const keep = arr.filter(s => !canRemove(s) || !inkShown(key, s) || !s.pts.some(([px, py]) => (px - x) ** 2 + (py - y) ** 2 < 196));
   if (keep.length !== arr.length) { S.ink[key] = keep; svg.innerHTML = inkInner(key); }
 }
 document.addEventListener('pointerdown', e => {
@@ -1614,7 +1861,22 @@ function setSidebar(open) {
   $('app').classList.toggle('closed', !open);
   localStorage.setItem(UIKEY, open ? 'open' : 'closed');
 }
-setSidebar(localStorage.getItem(UIKEY) !== 'closed');
+const PHONE = matchMedia('(max-width: 760px)');
+setSidebar(!PHONE.matches && localStorage.getItem(UIKEY) !== 'closed');
+if (PHONE.matches) $('app').classList.add('closed');
+// phones: tap the dimmed page to close the sidebar; picking something closes it too
+$('app').addEventListener('click', e => { if (PHONE.matches && e.target === $('app')) $('app').classList.add('closed'); });
+document.querySelector('aside').addEventListener('click', e => {
+  if (PHONE.matches && e.target.closest('.tree-item') && !e.target.closest('.x')) setTimeout(() => $('app').classList.add('closed'), 120);
+});
+// touch screens have no hover: a tap on the edge opens the sticky-note pad / writing tools, a tap elsewhere closes them
+document.addEventListener('pointerdown', e => {
+  ['trayWrap', 'inkWrap'].forEach(id => {
+    const w = $(id); if (!w) return;
+    if (e.pointerType !== 'mouse' && w.contains(e.target)) { if (e.target === w) w.classList.toggle('open'); else w.classList.add('open'); }
+    else if (!w.contains(e.target)) w.classList.remove('open');
+  });
+}, true);
 $('sideBtn').onclick = $('sideHandle').onclick = () => setSidebar($('app').classList.contains('closed'));
 // "[" also opens / closes the sidebar (when you're not typing)
 document.addEventListener('keydown', e => {
@@ -1805,7 +2067,7 @@ document.addEventListener('pointerdown', e => {
 
 // ---------- Trees ----------
 function openTree(id, push) {
-  const special = id === HUB || id === BOARD || id === CAL || id === FRIENDS;
+  const special = id === HOME || id === HUB || id === BOARD || id === CAL || id === FRIENDS;
   if (id === FRIENDS) cloudInit();
   if (!special && !S.trees[id]) return;
   S.current = id;
@@ -1901,7 +2163,7 @@ const hashN = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 
 const avatar = name => `<span class="av" style="background:hsl(${Math.abs(hashN(name)) % 360} 45% 52%)">${esc((name || '?')[0])}</span>`;
 const nameOf = id => id === F.user?.id ? 'you' : '@' + (F.names[id] || 'friend');
 function frSay(m) { F.msg = m || ''; rf(); }
-function rf() { if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
+function rf() { renderGate(); if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
 
 function loadLib() {
   if (window.supabase) return Promise.resolve();
@@ -1930,6 +2192,7 @@ async function onAuth(session) {
   if (!data) { F.needName = true; return rf(); }
   F.me = data; F.names[data.id] = data.username; F.sel = F.sel || data.id;
   AUTHOR = data.id;
+  switchAccount(data.id);
   try { MYBASE = JSON.parse(localStorage.getItem(BASEKEY + data.id)) || {}; } catch { MYBASE = {}; }
   F.chan = F.sb.channel('lt-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_items' }, () => scheduleSync(300))
@@ -1938,6 +2201,23 @@ async function onAuth(session) {
   await loadFriends();
   rf(); runSyncNow();
   await followInvite();
+}
+
+// Each account keeps its own board on this device, so signing in as someone else never mixes boards
+const ACCTKEY = 'lifeTracker.account';
+function switchAccount(id) {
+  const prev = localStorage.getItem(ACCTKEY);
+  if (prev && prev !== id) {
+    if (VIEW) leaveFriendSpace();
+    try { localStorage.setItem(KEY + '.' + prev, JSON.stringify(S)); } catch {}
+    let next = null; try { next = JSON.parse(localStorage.getItem(KEY + '.' + id)); } catch {}
+    const page = S.current;
+    S = next || seed();
+    S.current = page; S.trail = [page];
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+    render();
+  }
+  try { localStorage.setItem(ACCTKEY, id); } catch {}
 }
 
 // ---- Sync: your Board notes and drawings live online, so friends can see and use them ----
@@ -1985,6 +2265,7 @@ async function syncSpace(ctx) {                   // ctx: { owner, base, state }
     delete ctx.state.starter;
   }
   const local = collectItems(ctx.state), base = ctx.base, ins = [], ups = [], dels = [];
+  const fresh = !Object.keys(base).length, news = [];   // fresh = first sync on this device: no pop-ups for old notes
   let changed = false;
   for (const lid of new Set([...local.keys(), ...remote.keys(), ...Object.keys(base)])) {
     const L = local.get(lid), R = remote.get(lid), B = base[lid];
@@ -1998,7 +2279,10 @@ async function syncSpace(ctx) {                   // ctx: { owner, base, state }
       else ins.push([lid, L, lh]);                                                                       // new here
     } else if (R) {
       if (B !== undefined) dels.push(lid);                                                     // removed here
-      else { putLocal(ctx.state, R.kind, R.data); base[lid] = rh; changed = true; }            // new online
+      else {                                                                                   // new online
+        putLocal(ctx.state, R.kind, R.data); base[lid] = rh; changed = true;
+        if (ctx.owner === F.me.id && R.kind === 'note' && R.author !== F.me.id) news.push(R);   // a friend sent you a note
+      }
     } else delete base[lid];
   }
   const row = ([lid, L]) => ({ owner: ctx.owner, author: F.me.id, kind: L.kind, lid, data: L.data });
@@ -2013,6 +2297,7 @@ async function syncSpace(ctx) {                   // ctx: { owner, base, state }
   }
   if (dels.length) { await F.sb.from('shared_items').delete().eq('owner', ctx.owner).in('lid', dels); dels.forEach(l => { delete base[l]; }); }
   await learnNames(ctx.state);
+  if (news.length) setTimeout(() => gotMessages(news, fresh));
   return changed;
 }
 async function learnNames(st) {                   // usernames for "added by @…"
@@ -2039,7 +2324,7 @@ async function runSync() {
     const mineChanged = await syncSpace({ owner: F.me.id, base: MYBASE, state: VIEW ? MYS : S });
     try { localStorage.setItem(BASEKEY + F.me.id, JSON.stringify(MYBASE)); } catch {}
     if (mineChanged) { try { localStorage.setItem(KEY, JSON.stringify(VIEW ? MYS : S)); } catch {} if (!VIEW) render(); }
-    if (VIEW && await syncSpace(VIEW.ctx) && VIEW) render();
+    if (VIEW) { const v = VIEW, ch = await syncSpace(v.ctx); if (VIEW === v && (ch || !v.loaded)) { v.loaded = true; render(); } }
     F.syncErr = '';
   } catch (e) { F.syncErr = e.message || String(e); if (isFr()) rf(); }
   syncing = false;
@@ -2062,16 +2347,143 @@ function renderViewBar() {
   if (!VIEW) { bar.style.display = 'none'; return; }
   const name = F.names[VIEW.id] || 'friend';
   bar.style.display = 'flex';
-  bar.innerHTML = `${avatar(name)}<span>You're on <b>@${esc(name)}'s ${isCal() ? 'Calendar' : 'Board'}</b></span>
-    <button class="${isBoard() ? 'on' : ''}" data-vb="${BOARD}">Board</button><button class="${isCal() ? 'on' : ''}" data-vb="${CAL}">Calendar</button>
-    <span class="hint">Add, check off, move and draw like it's yours. You can only remove what you added.</span>
+  bar.innerHTML = `${avatar(name)}<span>Sending notes to <b>@${esc(name)}</b></span>
+    <span class="hint">${!VIEW.loaded ? 'Loading…' : `🔒 Only you and @${esc(name)} can see these notes. They land in their Social section.`}</span>
     <button class="back" data-vb="back">← Back to mine</button>`;
 }
 $('viewBar').addEventListener('click', e => {
   const b = e.target.closest('[data-vb]'); if (!b) return;
-  if (b.dataset.vb === 'back') { const pg = S.current; leaveFriendSpace(); return openTree(pg === CAL ? CAL : BOARD); }
-  S.current = b.dataset.vb; S.trail = [b.dataset.vb]; EDIT = null; commit();
+  if (b.dataset.vb === 'back') { leaveFriendSpace(); return openTree(FRIENDS); }
 });
+
+// ---- Board: "Mine" (your notes) and "Social" (notes friends sent you) ----
+function renderBoardTabs() {
+  const t = $('boardTabs'), on = isBoard() && !VIEW && !!F.me;
+  t.style.display = on ? 'flex' : 'none';
+  if (!on) return;
+  const unread = inboxList().filter(m => !m.seen).length, social = boardNotes(true).filter(x => isSocial(x.n)).length;
+  t.innerHTML = `<button data-bm="mine" class="${socialMode() ? '' : 'on'}">Mine</button>
+    <button data-bm="social" class="${socialMode() ? 'on' : ''}">Social${unread ? ` <span class="n">${unread}</span>` : social ? ` <span style="opacity:.55">${social}</span>` : ''}</button>`;
+}
+$('boardTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-bm]'); if (!b) return;
+  S.boardMode = b.dataset.bm; EDIT = null;
+  if (S.boardMode === 'social') markSeen();
+  commit();
+});
+
+// ---- Messages: a friend's new sticky note pops up, then flies into the inbox ----
+const INBOXKEY = 'lifeTracker.inbox.';
+function inboxList() { if (!myId()) return []; try { return JSON.parse(localStorage.getItem(INBOXKEY + myId())) || []; } catch { return []; } }
+function saveInbox(l) { try { localStorage.setItem(INBOXKEY + myId(), JSON.stringify(l.slice(0, 100))); } catch {} }
+function markSeen(lid) {
+  const l = inboxList(); let ch = false;
+  l.forEach(m => { if ((!lid || m.lid === lid) && !m.seen) { m.seen = true; ch = true; } });
+  if (ch) { saveInbox(l); renderInbox(); renderBoardTabs(); if (isHome()) renderHome(); }
+}
+function renderInbox() {
+  const n = inboxList().filter(m => !m.seen).length, b = $('inboxN');
+  b.textContent = n > 9 ? '9+' : n; b.classList.toggle('on', n > 0);
+  $('inboxBtn').style.display = F.me ? '' : 'none';
+  document.title = (n ? `(${n}) ` : '') + 'Life Tracker';
+  if ($('inboxPanel').classList.contains('open')) fillInbox();
+}
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago'
+  : s < 86400 ? Math.floor(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+function fillInbox() {
+  const l = inboxList();
+  $('inboxPanel').innerHTML = `<div class="hd">Messages${l.some(m => !m.seen) ? '<button data-ib="read">Mark all read</button>' : ''}</div>`
+    + (l.length ? l.map(m => `<button class="msg${m.seen ? '' : ' new'}" data-ib="open" data-lid="${esc(m.lid)}">${avatar(m.name)}
+        <span class="w"><div class="who"><b>@${esc(m.name)}</b> sent you a sticky note</div><div class="when">${ago(m.at)}</div>
+        <div class="mininote" style="--n:${okColor(m.color)}">${esc(m.title)}</div></span></button>`).join('')
+      : '<div class="empty">No messages yet. When a friend sends you a sticky note, it shows up here.</div>');
+}
+function openInbox() { fillInbox(); $('inboxPanel').classList.add('open'); }
+$('inboxBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  if ($('inboxPanel').classList.contains('open')) $('inboxPanel').classList.remove('open'); else openInbox();
+});
+$('inboxPanel').addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-ib]'); if (!b) return;
+  if (b.dataset.ib === 'read') return markSeen();
+  $('inboxPanel').classList.remove('open'); markSeen(b.dataset.lid); goToNote(b.dataset.lid);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#inboxPanel, #inboxBtn, [data-home="inbox"]')) $('inboxPanel').classList.remove('open'); });
+
+const POPQ = []; let POPPING = false;
+function gotMessages(rows, quiet) {             // quiet: notes that were already there (first sync on a new device)
+  const l = inboxList();
+  rows.forEach(r => {
+    if (l.some(m => m.lid === r.lid)) return;
+    const d = r.data || {}, m = { lid: r.lid, from: r.author, name: F.names[r.author] || 'friend', title: d.title || 'Sticky note',
+      color: d.sticky || '#fff3a8', items: (d.children || []).map(c => c.title).slice(0, 5), text: String(d.text || '').slice(0, 240),
+      at: Date.now(), seen: !!quiet };
+    l.unshift(m);
+    if (!quiet) POPQ.push(m);
+  });
+  saveInbox(l); renderInbox(); renderBoardTabs(); if (isHome()) renderHome();
+  playPops();
+}
+function playPops() {                            // one at a time, and only while you're looking at the page
+  if (POPPING || !POPQ.length || document.hidden || document.body.classList.contains('gated')) return;
+  POPPING = true;
+  const m = POPQ.shift(), p = $('msgPop');
+  p.innerHTML = `<div class="mp-head">You got a new message</div>
+    <div class="mp-from">${avatar(m.name)} from @${esc(m.name)}</div>
+    <div class="mp-note" style="--n:${okColor(m.color)}"><b>${esc(m.title)}</b>${m.items.map(x => `<div class="li">${esc(x)}</div>`).join('')}
+      ${m.text ? `<div class="tx">${esc(m.text)}</div>` : ''}<div class="by">– ${esc(m.name)}</div></div>
+    <div class="mp-btns"><button data-mp="view">View on Board</button><button class="ghost" data-mp="later">Put in inbox</button></div>`;
+  p.className = 'show';
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
+  let over = false;
+  const timer = setTimeout(() => finish(false), 4500);
+  function finish(view) {
+    if (over) return; over = true; clearTimeout(timer);
+    if (view) { p.className = ''; p.innerHTML = ''; POPPING = false; markSeen(m.lid); goToNote(m.lid); return setTimeout(playPops, 800); }
+    const note = p.querySelector('.mp-note'), a = note.getBoundingClientRect(), to = $('inboxBtn').getBoundingClientRect();
+    note.classList.add('fly');
+    note.style.transform = `translate(${to.left + to.width / 2 - (a.left + a.width / 2)}px, ${to.top + to.height / 2 - (a.top + a.height / 2)}px) scale(.06) rotate(-20deg)`;
+    p.classList.add('out');
+    setTimeout(() => {
+      p.className = ''; p.innerHTML = '';
+      const ib = $('inboxBtn'); ib.classList.remove('bump'); void ib.offsetWidth; ib.classList.add('bump');
+      POPPING = false; setTimeout(playPops, 500);
+    }, 760);
+  }
+  p.onclick = e => { const b = e.target.closest('[data-mp]'); finish(!!b && b.dataset.mp === 'view'); };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) playPops(); });
+
+// ---- Sign in first: nothing shows until you're signed in, then you land on Home ----
+let GATED = true;
+function renderGate() {
+  const g = $('gate');
+  if (F.me) {
+    if (GATED) {
+      GATED = false; document.body.classList.remove('gated'); g.innerHTML = '';
+      if (VIEW) leaveFriendSpace();
+      const go = localStorage.getItem(INVKEY) ? FRIENDS : HOME;
+      S.current = go; S.trail = [go]; render();
+      setTimeout(playPops, 700);
+    }
+    return;
+  }
+  GATED = true; document.body.classList.add('gated');
+  $('inboxPanel').classList.remove('open'); $('msgPop').className = '';
+  const a = document.activeElement, keep = a && g.contains(a) && a.dataset.k ? { k: a.dataset.k, v: a.value, s: a.selectionStart } : null;
+  const msg = F.msg ? `<p class="fr-msg">${esc(F.msg)}</p>` : '';
+  const card = !F.sb ? (F.msg ? `<div class="fr-setup fr-card"><h2>Can't connect</h2>${msg}<p><button class="btn" data-fa="retry">Try again</button></p></div>`
+                              : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Connecting…</p></div>`)
+    : !F.user ? frAuthHTML(msg)
+    : F.needName ? `<div class="fr-setup fr-card"><h2>Pick a username</h2>
+        <p class="fr-muted">Friends find you by this name. 3–20 letters, numbers or _.</p>
+        <form class="fr-form" data-form="name" style="margin-top:14px"><input name="u" data-k="u" placeholder="username" maxlength="20" autocomplete="off"><button class="btn">Save</button></form>${msg}</div>`
+    : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Opening your board…</p>${msg}</div>`;
+  g.innerHTML = `<div class="brand">${$('logo').outerHTML.replace(' id="logo"', '')}<h1>Life Tracker</h1><p>Your goals, sticky notes and friends in one place.</p></div>
+    ${card}<div class="deco"><i style="--n:#fff3a8;--r:-6deg"></i><i style="--n:#ffc8dd;--r:4deg"></i><i style="--n:#bde0fe;--r:-2deg"></i><i style="--n:#c8f2d0;--r:5deg"></i></div>`;
+  if (keep) { const i = g.querySelector(`[data-k="${CSS.escape(keep.k)}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
 
 // ---- Invite links: <site>#join=<connection code>&from=<username> ----
 const SITE = 'https://elyk1029.github.io/life-tracker/';     // where Life Tracker is hosted
@@ -2208,15 +2620,16 @@ function frSpaceHTML() {
   const status = F.syncErr ? `<p class="fr-msg">Sync problem: ${esc(F.syncErr)}</p>` : '';
   return `<div class="fr-main"><h2>${mine ? 'Your Board &amp; Calendar' : '@' + name}</h2>
     <p class="fr-sub">${mine
-      ? 'Your sticky-note Board and Calendar sync with your friends automatically. Anything they add shows up on yours with their name on it. On your own board you can remove anything.'
-      : `Use @${name}'s Board and Calendar just like your own: add sticky notes, check things off, move notes, type and draw. You can only remove what you added.`}</p>
-    <div class="fr-opens">${tile(mine ? 'myboard' : 'fboard', mine ? 'My Board' : `@${name}'s Board`, 'Sticky notes', noteArt)}
-      ${tile(mine ? 'mycal' : 'fcal', mine ? 'My Calendar' : `@${name}'s Calendar`, 'Finished notes &amp; drawings', calArt)}</div>${status}
+      ? 'Your Board and Calendar are private. Notes friends send you land in the Social section of your Board, with their name on them.'
+      : `Send @${name} sticky notes. They pop up for them and land in the Social section of their Board. 🔒 Only you and @${name} can see the notes you send; you never see their own notes or anyone else's.`}</p>
+    <div class="fr-opens">${mine ? tile('myboard', 'My Board', 'Mine + Social sticky notes', noteArt) + tile('mycal', 'My Calendar', 'Finished notes &amp; drawings', calArt)
+      : tile('fboard', `Send @${name} a note`, 'Notes you sent them', noteArt)}</div>${status}
   </div>`;
 }
 // ---- Friends page actions ----
 const friendsEl = $('friends');
-friendsEl.addEventListener('submit', async e => {
+document.addEventListener('submit', async e => {
+  if (!e.target.closest('#friends, #gate')) return;
   e.preventDefault();
   const f = e.target, v = n => (f.elements[n]?.value || '').trim();
   const kind = f.dataset.form;
@@ -2260,10 +2673,12 @@ friendsEl.addEventListener('submit', async e => {
     if (!F.msg) frSay(`Friend request sent to @${u}.`);
   }
 });
-friendsEl.addEventListener('click', async e => {
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#friends, #gate')) return;
   const b = e.target.closest('[data-fa]'); if (!b) return;
   const a = b.dataset.fa;
   if (a === 'noop') return;
+  if (a === 'retry') { F.msg = ''; F.sb = null; renderGate(); return cloudInit(); }
   if (a === 'mode') { F.mode = F.mode === 'up' ? 'in' : 'up'; return frSay(''); }
   if (a === 'disconnect') {
     if (F.sb) await F.sb.auth.signOut().catch(() => {});
@@ -2292,7 +2707,19 @@ friendsEl.addEventListener('click', async e => {
   }
 });
 if (readInvite()) { S.current = FRIENDS; S.trail = [FRIENDS]; }   // opened from an invite link: go straight to Friends
+renderGate();
 if (F.cfg) cloudInit();
+// a newer version was uploaded? load it (browsers can keep an old copy of the page for a while)
+async function checkVersion() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    const t = await (await fetch(location.pathname + '?check=' + Date.now(), { cache: 'no-store' })).text();
+    const m = t.match(/const APP_VERSION = '([\w-]+)';/);
+    if (m && m[1] > APP_VERSION && !EDIT && !ndrag && !inkDraw) location.replace(location.pathname + '?v=' + m[1] + location.hash);
+  } catch {}
+}
+checkVersion();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
 
 // Use the hand-drawn logo as the browser tab icon
 (() => {
