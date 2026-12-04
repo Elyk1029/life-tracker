@@ -1159,7 +1159,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-04s';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-04t';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -3567,7 +3567,7 @@ const CLOUDKEY = 'lifeTracker.cloud';
 const DEFAULT_CLOUD = { url: 'https://rixfvtbtdybsdotxrwlu.supabase.co', key: 'sb_publishable_N6pEl4wlbPBZGQ5shLvpxA_32bCzJsY' };
 const F = {
   cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUDKEY)) || DEFAULT_CLOUD; } catch { return DEFAULT_CLOUD; } })(),
-  sb: null, user: null, me: null, needName: false, mode: 'in', busy: false, msg: '',
+  sb: null, user: null, me: null, needName: false, mode: localStorage.getItem('lifeTracker.hadAccount') ? 'in' : 'up', busy: false, msg: '',
   names: {}, dn: {}, friends: [], reqIn: [], reqOut: [], sel: null, items: [], month: dateKey().slice(0, 7),
   newColor: '#fff3a8', chan: null,
 };
@@ -3610,10 +3610,15 @@ async function cloudInit() {
   if (!F.cfg || F.sb) return;
   try {
     await loadLib();
+    if (/type=recovery/.test(location.hash)) F.recover = true;   // opened from a "reset password" email
     F.sb = window.supabase.createClient(F.cfg.url, F.cfg.key);
     const { data } = await F.sb.auth.getSession();
+    if (!data.session) F.recover = false;
     await onAuth(data.session);
-    F.sb.auth.onAuthStateChange((_e, s) => { if ((s?.user?.id || null) !== (F.user?.id || null)) setTimeout(() => onAuth(s)); });
+    F.sb.auth.onAuthStateChange((ev, s) => {
+      if (ev === 'PASSWORD_RECOVERY') { F.recover = true; setTimeout(rf); }
+      if ((s?.user?.id || null) !== (F.user?.id || null)) setTimeout(() => onAuth(s));
+    });
   } catch (e) { F.sb = null; frSay(e.message); }
 }
 async function onAuth(session) {
@@ -3621,6 +3626,7 @@ async function onAuth(session) {
   if (F.chan) { F.sb.removeChannel(F.chan); F.chan = null; }
   Object.assign(REQ, { inc: [], out: [], loaded: false, off: false }); CALWHO = null; BUSY_OFF = false;
   if (!F.user) { AUTHOR = null; if (VIEW) { leaveFriendSpace(); render(); } return rf(); }
+  try { localStorage.setItem('lifeTracker.hadAccount', '1'); } catch {}   // this device has signed in: show "Sign in" first next time
   F.needDisplay = false;
   let pr = await F.sb.from('profiles').select('id,username,display_name').eq('id', F.user.id).maybeSingle();
   if (pr.error) { F.noDN = true; pr = await F.sb.from('profiles').select('id,username').eq('id', F.user.id).maybeSingle(); }   // database not updated yet
@@ -4104,7 +4110,7 @@ function friendDayHTML(k, byDay, mine) {
 let GATED = true;
 function renderGate() {
   const g = $('gate');
-  if (F.me) {
+  if (F.me && !(F.recover && F.user)) {
     if (GATED) {
       GATED = false; document.body.classList.remove('gated'); g.innerHTML = '';
       if (VIEW) leaveFriendSpace();
@@ -4124,6 +4130,7 @@ function renderGate() {
   const card = !F.sb ? (F.msg ? `<div class="fr-setup fr-card"><h2>Can't connect</h2>${msg}<p><button class="btn" data-fa="retry">Try again</button></p></div>`
                               : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Connecting…</p></div>`)
     : !F.user ? frAuthHTML(msg)
+    : F.recover ? recoverHTML(msg)
     : F.needName ? nameCardHTML(msg)
     : F.needDisplay ? displayCardHTML(msg)
     : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Opening your board…</p>${msg}</div>`;
@@ -4231,20 +4238,25 @@ function frSetupHTML(msg) {
 }
 function frAuthHTML(msg) {
   const up = F.mode === 'up';
+  // Email account first. Google Calendar is connected later, from Home.
   return `<div class="fr-setup fr-card" style="max-width:400px"><h2>${up ? 'Create account' : 'Sign in'}</h2>
-    <div class="oauth">
-      <button class="oa-btn" data-fa="oauth" data-p="google"><b class="g-logo">G</b> Continue with Google</button>
-      ${MS_CLIENT_ID ? `<button class="oa-btn" data-fa="oauth" data-p="azure"><i class="ms-logo"></i> Continue with Microsoft</button>` : ''}
-    </div>
-    <p class="oa-note">Signing in this way also connects your ${MS_CLIENT_ID ? 'Google or Outlook calendar' : 'Google Calendar'}.</p>
-    <div class="oa-or"><span>or use email</span></div>
     <form class="fr-form col" data-form="auth" style="margin-top:4px">
       <input name="email" type="email" data-k="email" placeholder="Email" autocomplete="email">
-      <input name="pw" type="password" data-k="pw" placeholder="Password (6+ characters)" autocomplete="${up ? 'new-password' : 'current-password'}">
+      <input name="pw" type="password" data-k="pw" placeholder="${up ? 'Make a password (6+ characters)' : 'Password'}" autocomplete="${up ? 'new-password' : 'current-password'}">
       <div><button class="btn"${F.busy ? ' disabled' : ''}>${up ? 'Create account' : 'Sign in'}</button></div>
     </form>
+    ${up ? `<p class="oa-note" style="margin-top:10px">You can connect Google Calendar after, from your Home page.</p>`
+         : `<p class="fr-muted" style="margin-top:10px"><button class="lnk" data-fa="forgot" style="text-decoration:underline">Forgot password?</button></p>`}
     <p class="fr-muted" style="margin-top:12px">${up ? 'Have an account?' : 'New here?'} <button class="lnk" data-fa="mode" style="text-decoration:underline">${up ? 'Sign in' : 'Create an account'}</button></p>
+    ${up ? '' : `<p class="fr-muted sm" style="margin-top:6px">Joined with Google before? <button class="lnk" data-fa="oauth" data-p="google" style="text-decoration:underline">Sign in with Google</button> or tap Forgot password to make one.</p>`}
     ${msg}</div>`;
+}
+function recoverHTML(msg) {
+  return `<div class="fr-setup fr-card" style="max-width:400px"><h2>Set a new password</h2>
+    <form class="fr-form col" data-form="newpw">
+      <input name="pw" type="password" placeholder="New password (6+ characters)" autocomplete="new-password">
+      <div><button class="btn"${F.busy ? ' disabled' : ''}>Save password</button></div>
+    </form>${msg}</div>`;
 }
 function frSideHTML(msg) {
   const me = F.me, nmHTML = id => F.dn[id] ? `${esc(F.dn[id])} <small>@${esc(F.names[id] || '')}</small>` : `@${esc(F.names[id] || 'friend')}`;
@@ -4304,9 +4316,28 @@ document.addEventListener('submit', async e => {
     F.busy = true; frSay('');
     const r = F.mode === 'up' ? await F.sb.auth.signUp({ email, password: pw }) : await F.sb.auth.signInWithPassword({ email, password: pw });
     F.busy = false;
-    if (r.error) return frSay(r.error.message);
+    if (r.error) {
+      const m = r.error.message || '';
+      if (/already (registered|exists)/i.test(m)) { F.mode = 'in'; return frSay('This email already has an account. Sign in here. If you joined with Google, tap “Forgot password?” to make a password.'); }
+      if (/invalid login/i.test(m)) return frSay('Wrong email or password. If you joined with Google, tap “Forgot password?” to make a password.');
+      if (/not confirmed/i.test(m)) return frSay('Check your email and click the confirmation link first.');
+      return frSay(m);
+    }
+    if (F.mode === 'up' && r.data.user && !(r.data.user.identities || [1]).length) { F.mode = 'in'; return frSay('This email already has an account. Sign in here. If you joined with Google, tap “Forgot password?” to make a password.'); }
     if (F.mode === 'up' && !r.data.session) { F.mode = 'in'; return frSay('Check your email and click the confirmation link, then sign in here.'); }
     return;
+  }
+  if (kind === 'newpw') {                            // came back from a "reset password" email
+    const pw = f.elements.pw.value;
+    if (pw.length < 6) return frSay('Use at least 6 characters.');
+    F.busy = true; frSay('');
+    const { error } = await F.sb.auth.updateUser({ password: pw });
+    F.busy = false;
+    if (error) return frSay(error.message);
+    F.recover = false; F.msg = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+    toast('Password saved. Use it to sign in from now on.');
+    return rf();
   }
   if (kind === 'name') {
     const u = v('u').toLowerCase().replace(/^@/, ''), dn = v('dn').replace(/\s+/g, ' ').slice(0, 40);
@@ -4346,6 +4377,12 @@ document.addEventListener('click', async e => {
   if (a === 'noop') return;
   if (a === 'retry') { F.msg = ''; F.sb = null; renderGate(); return cloudInit(); }
   if (a === 'mode') { F.mode = F.mode === 'up' ? 'in' : 'up'; return frSay(''); }
+  if (a === 'forgot') {
+    const email = ($('gate').querySelector('input[name=email]')?.value || '').trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return frSay('Type your email above first, then tap “Forgot password?”.');
+    const { error } = await F.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    return frSay(error ? error.message : 'Check your email for a link to make a new password. It may take a minute.');
+  }
   if (a === 'oauth') {                               // Sign in with Google / Microsoft: one tap signs you in and allows calendar access
     const prov = b.dataset.p;
     try { localStorage.setItem('lifeTracker.oauth', prov); } catch {}
