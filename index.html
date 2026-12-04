@@ -199,7 +199,10 @@
   .item { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; cursor: pointer; }
   .item .box { flex: none; width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid rgba(0,0,0,.45); border-radius: 3px;
     color: transparent; font-size: 11px; line-height: 13px; text-align: center; font-weight: 700; }
-  .item .it { flex: 1; word-break: break-word; }
+  .item .it { flex: 1; word-break: break-word; cursor: text; outline: none; }
+  .item .it[contenteditable="true"], .title[contenteditable="true"] { cursor: text; user-select: text; -webkit-user-select: text; border-bottom: 1px solid rgba(0,0,0,.4); }
+  .note .ntitle, .node.task .title .sx, .node.root .title { cursor: text; }
+  .item .box { cursor: pointer; }
   .item .ix, .note .nx { display: none; color: rgba(0,0,0,.4); }
   .item:hover .ix { display: inline; }
   .note:hover .nx { display: block; }
@@ -834,6 +837,72 @@
   #msgPop .mp-btns button { padding: 9px 18px; border-radius: 999px; background: #fff; font-weight: 600; }
   #msgPop .mp-btns button.ghost { background: rgba(255,255,255,.18); color: #fff; }
   #msgPop.out .mp-btns, #msgPop.out .mp-head, #msgPop.out .mp-from { opacity: 0; transition: opacity .2s; }
+  /* welcome + calendar requests */
+  #reqPop { position: fixed; inset: 0; z-index: 150001; display: none; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(20,20,20,.42); opacity: 0; transition: opacity .25s; }
+  #reqPop.show { display: flex; }
+  #reqPop.in { opacity: 1; }
+  #reqPop.out { opacity: 0; }
+  #reqPop.quick { background: transparent; align-items: flex-start; padding-top: 70px; }
+  #reqPop .rp-card { position: relative; width: min(400px, 100%); max-height: calc(100dvh - 40px); overflow: auto; background: #fff; border-radius: 18px;
+    padding: 22px 20px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.22); transform: translateY(14px) scale(.97); transition: transform .3s cubic-bezier(.2,.9,.3,1.2); }
+  #reqPop.in .rp-card { transform: none; }
+  #reqPop.quick .rp-card { text-align: center; padding: 18px 20px; cursor: pointer; }
+  #reqPop .rp-x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border-radius: 50%; font-size: 22px; color: var(--mut); }
+  #reqPop .rp-x:hover { background: #f3f3f3; color: var(--text); }
+  #reqPop .rp-hi { font: 700 34px/1.05 "Caveat", "Patrick Hand", cursive; padding-right: 26px; }
+  #reqPop.quick .rp-hi { padding: 0; }
+  #reqPop .rp-date { color: var(--mut); font-size: 13px; margin-top: 2px; }
+  #reqPop .rp-h { font-weight: 600; margin: 16px 0 4px; }
+  #reqPop .rp-note { color: var(--mut); font-size: 12px; margin: 10px 0 0; }
+  .rq { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #f0f0f0; transition: opacity .2s, transform .2s; }
+  .rq.busy { opacity: .5; pointer-events: none; }
+  .rq.gone { opacity: 0; transform: translateX(30px); }
+  .rq .av { flex: none; }
+  .rq-w { flex: 1; min-width: 0; }
+  .rq-who { font-size: 13px; color: #555; }
+  .rq-t { font-weight: 600; font-size: 15px; word-break: break-word; }
+  .rq-who .rq-t { font-size: 13px; }
+  .rq-when { font-size: 12px; color: var(--mut); }
+  .rq-b { display: flex; gap: 6px; flex: none; }
+  .rq-b button { width: 38px; height: 38px; border-radius: 50%; font-size: 18px; font-weight: 700; display: grid; place-items: center; }
+  .rq-ok { background: #2e9d5b; color: #fff; }
+  .rq-ok:hover { background: #24834b; }
+  .rq-no { background: #f1f1f1; color: #666; }
+  .rq-no:hover { background: #fde5e5; color: #c0392b; }
+  #inboxPanel .sec { padding: 8px 14px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--mut); border-top: 1px solid #f2f2f2; }
+  #inboxPanel .sec:first-of-type { border-top: 0; }
+  #inboxPanel .rq { padding: 8px 14px; gap: 8px; }
+  #inboxPanel .rq-t { font-size: 14px; }
+  #inboxPanel .rq-b button { width: 28px; height: 28px; font-size: 14px; }
+  #inboxPanel .rq.rep .rq-b button { background: transparent; }
+  #inboxPanel .rq.rep.accepted .rq-who b::before { content: "✓ "; color: #2e9d5b; }
+  /* Calendar: Me / friends, and a friend's busy / free */
+  .whobar { display: flex; gap: 6px; overflow-x: auto; padding: 0 2px 12px; margin-top: -6px; scrollbar-width: none; }
+  .whobar::-webkit-scrollbar { display: none; }
+  .whobar button { display: flex; align-items: center; gap: 6px; flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--paper); color: var(--ink); font: 600 13px system-ui, sans-serif; }
+  .whobar button .av { width: 20px; height: 20px; font-size: 11px; }
+  .whobar button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .fcal .calsum { font-size: 16px; }
+  .fcal-tip { text-align: center; color: var(--muted); font: 13px system-ui, sans-serif; margin: -6px 0 12px; }
+  .dayview .fcal-tip { text-align: left; margin: 8px 0 0; }
+  .chip.busy { background: color-mix(in srgb, var(--ink) 14%, var(--paper)); color: var(--ink); font-family: system-ui, sans-serif; font-size: 11px; transform: none; }
+  .chip.asked { background: #fff3a8; font-size: 11px; font-family: system-ui, sans-serif; transform: none; }
+  .chip.asked.accepted { background: #c8f2d0; }
+  .chip.asked.declined { background: #f3f3f3; color: #999; text-decoration: line-through; }
+  .cell .free { font: 600 11px system-ui, sans-serif; color: #2e9d5b; opacity: .75; margin-top: 2px; }
+  .ev.fbusy .et { font-weight: 600; }
+  .ev.ffree .et { color: #2e9d5b; font-weight: 600; }
+  .gtag.from { background: #fff3a8; color: #6b5a00; }
+  /* sign-up: username + what to call you */
+  .fr-lbl { display: block; font-weight: 600; font-size: 14px; margin-top: 6px; }
+  .fr-lbl span { display: block; font-weight: 400; font-size: 12px; color: var(--mut); }
+  .fr-at { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding-left: 10px; background: #fff; }
+  .fr-at b { color: var(--mut); font-weight: 500; }
+  .fr-at input { border: 0 !important; flex: 1; min-width: 0; outline: none; }
+  .fr-row .nm small { color: var(--mut); font-weight: 400; font-size: 12px; }
+  .fr-editname { margin: 2px 0 6px 4px; color: var(--mut); text-decoration: underline; font-size: 12px; }
 
   /* ---------- Phones and small tablets ---------- */
   .note, #noteTray .pad { touch-action: none; }       /* touch drags move the note instead of scrolling the page */
@@ -871,7 +940,14 @@
     #doneBin { right: 14px; bottom: 14px; }
     #undoBtn span { display: none; }
     .ntools button { padding: 7px 11px; font-size: 13px; }
+    .note .item { padding: 6px 0; }
+    .note .item .box { width: 20px; height: 20px; margin-top: 0; }
+    .note .item .ix { display: inline; padding: 0 4px; }
     #toast { bottom: 70px; max-width: 92vw; text-align: center; }
+    #reqPop .rp-hi { font-size: 30px; }
+    .whobar { margin-top: -14px; }
+    .fcal-tip { font-size: 12px; padding: 0 8px; }
+    .chip.busy, .chip.asked { font-size: 10px; padding: 1px 3px; }
     /* calendar */
     .calpage { padding: 28px 6px 16px; }
     .calpage::before, .calpage::after { left: 14px; right: 14px; }
@@ -948,7 +1024,7 @@
       <button class="txt" id="newNoteBtn">+ New objective</button>
       <button class="txt" id="tidyBtn">Tidy</button>
       <button class="txt" id="fitBtn">Fit</button>
-      <button class="inbox" id="inboxBtn" title="Messages"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <button class="inbox" id="inboxBtn" title="Inbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 13l2.2-7.4A2 2 0 0 1 8.1 4h7.8a2 2 0 0 1 1.9 1.6L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/></svg><b id="inboxN"></b></button>
     </div>
     <div id="viewBar"></div>
@@ -977,6 +1053,7 @@
 <div id="themePanel"></div>
 <div id="inboxPanel"></div>
 <div id="msgPop"></div>
+<div id="reqPop" role="dialog" aria-label="Welcome"></div>
 <div id="gate"></div>
 
 <dialog id="linkDlg">
@@ -994,7 +1071,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-04m';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-04q';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -1098,7 +1175,7 @@ document.addEventListener('keydown', e => {
 });
 function persist() {   // returns false if the browser's storage is full
   trackUndo();
-  try { gSoon(); oSoon(); } catch {}                                     // Google Calendar (once connected) syncs a few seconds later
+  try { gSoon(); oSoon(); busySoon(); } catch {}                         // Google Calendar (once connected) syncs a few seconds later; friends' busy view too
   if (typeof scheduleSync === 'function') scheduleSync();      // send changes to Friends (when signed in)
   if (VIEW) return true;                                       // on a friend's board: theirs is saved online, not here
   try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch { return false; }
@@ -1440,14 +1517,14 @@ function ringSVG(goals) {
     return `<path d="${arc(a0, a1)}" class="rest"/>${g.part > 0 ? `<path d="${arc(a0, Math.max(fill, a0 + 0.5))}" class="got${g.done ? ' full' : ''}" style="--d:${i * 70}ms"/>` : ''}`;
   }).join('')}</svg>`;
 }
+function greeting() { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function renderHome() {
-  const p = dailyProgress(), h = new Date().getHours();
-  const hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const who = F.me ? `, @${esc(F.me.username)}` : '';
+  const p = dailyProgress(), hi = greeting();
+  const who = F.me ? `, ${esc(myName())}` : '';
   const left = p.goals.length - p.done;
   const cheer = !p.goals.length ? 'No daily goals yet. Add a sticky note to get started.'
     : !left ? 'Every daily goal is done. Nice work!' : `${left} to go today.`;
-  const unread = inboxList().filter(m => !m.seen).length;
+  const unread = inboxList().filter(m => !m.seen).length + reqCount();
   $('home').innerHTML = `<div class="home">
     <p class="hm-hi">${hi}${who}</p>
     <p class="hm-date">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -1455,7 +1532,7 @@ function renderHome() {
       <div class="hm-mid"><b>${p.pct}%</b><span>${p.done} of ${p.goals.length} done</span></div></div>
     <p class="hm-cap">Your daily goals completion</p>
     <p class="hm-cheer">${cheer}</p>
-    ${!(GOOGLE_CLIENT_ID || MS_CLIENT_ID) ? '' : !gOn() && !oOn() && !S.gcalAsked ? `<div class="hm-g"><b>Connect your calendar</b><span>See your Google or Outlook events and birthdays here. Changes you make here show up there too.</span>
+    ${!(GOOGLE_CLIENT_ID || MS_CLIENT_ID) ? '' : !gOn() && !oOn() && !S.gcalAsked ? `<div class="hm-g"><b>Connect your calendar</b><span>See your ${[GOOGLE_CLIENT_ID && 'Google', MS_CLIENT_ID && 'Outlook'].filter(Boolean).join(' or ')} events and birthdays here. Changes you make here show up there too.</span>
       <div>${GOOGLE_CLIENT_ID ? gStatusHTML() : ''}${MS_CLIENT_ID ? oStatusHTML() : ''}<button class="hm-g-later" data-g="later">Not now</button></div></div>`
       : (gOn() && (!gReady() || G.err === 'reconnect') ? `<div class="hm-g small">${gStatusHTML()}</div>` : '') + (oOn() && O.err === 'reconnect' ? `<div class="hm-g small">${oStatusHTML()}</div>` : '')}
     ${(() => { const T = dateKey(), up = evOn(T, addDays(T, 6)), days = Object.keys(up).sort(); if (!days.length) return '';
@@ -1465,7 +1542,7 @@ function renderHome() {
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div>` : ''}
     <div class="hm-links">
       <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button>
-      <button data-home="${FRIENDS}">Friends</button><button data-home="inbox">Messages${unread ? ` <em>${unread}</em>` : ''}</button></div>
+      <button data-home="${FRIENDS}">Friends</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div>
   </div>`;
 }
 $('home').addEventListener('click', e => {
@@ -1760,7 +1837,12 @@ board.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const rec = NOTES[el.dataset.id]; if (!rec) return;
   switch (el.dataset.act) {
-    case 'item': toggleNode(rec.n); break;
+    case 'item': {                                 // tap the words to rename a sub-objective, tap the box to tick it
+      if (e.target.isContentEditable) return;
+      const it = e.target.closest('.it');
+      if (it && canRemove(rec.n)) return editInPlace(it, rec.n.title, val => { rec.n.title = val.slice(0, 120); });
+      toggleNode(rec.n); break;
+    }
     case 'idel': if (!canRemove(rec.n)) return; rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
     case 'ndel':
       if (!canRemove(rec.n)) return;
@@ -1878,12 +1960,8 @@ board.addEventListener('keydown', e => {
   commit();
   board.querySelector(`.additem[data-id="${id}"]`)?.focus();
 });
-board.addEventListener('dblclick', e => {
-  const t = e.target.closest('.ntitle'); if (!t) return;
-  const n = NOTES[t.closest('.note').dataset.id].n;
-  editInPlace(t, n.title, val => { n.title = val; });
-});
 function editInPlace(el, before, save) {
+  if (el.isContentEditable) return;
   el.textContent = before; el.contentEditable = 'true'; el.focus();
   const r = document.createRange(); r.selectNodeContents(el);
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
@@ -1902,11 +1980,14 @@ function pickDue(n, el) {
   dueNote = n;
   const r = el.getBoundingClientRect();
   dueInput.style.left = r.left + 'px'; dueInput.style.top = r.bottom + 'px';
-  dueInput.value = n.due || dateKey();
+  dueInput.value = n.due || '';                   // left empty so picking today or the start day (a one-day target) still counts as a choice
+  dueInput.min = '';
   try { dueInput.showPicker(); }
   catch { dueInput.focus(); dueInput.click(); }
 }
-dueInput.addEventListener('change', () => { if (dueNote) { dueNote.due = dueInput.value || null; commit(); } });
+const setDue = () => { if (dueNote && (dueInput.value || null) !== (dueNote.due || null)) { dueNote.due = dueInput.value || null; commit(); } };
+dueInput.addEventListener('change', setDue);
+dueInput.addEventListener('input', setDue);
 $('newNoteBtn').onclick = () => {
   S.boardMode = 'mine';
   const T = dateKey(), c = mk('Objective');
@@ -1969,7 +2050,7 @@ board.addEventListener('pointerdown', e => {
   const el = e.target.closest('.note');
   if (!el || e.button !== 0 || e.target.closest('button, input, textarea, .item, .nink.on, .ntools') || e.target.isContentEditable) return;
   const n = NOTES[el.dataset.id].n;
-  ndrag = { el, n, sx: e.clientX, sy: e.clientY, ox: n.bx, oy: n.by, lifted: false };
+  ndrag = { el, n, sx: e.clientX, sy: e.clientY, ox: n.bx, oy: n.by, lifted: false, t: e.target };
   board.setPointerCapture(e.pointerId);
 });
 board.addEventListener('pointermove', e => {
@@ -2001,9 +2082,13 @@ const overTrash = e => overBin('trash', e);
 function hideTrash() { $('trash').classList.remove('show', 'hot', 'no'); $('doneBin').classList.remove('show', 'hot'); document.body.classList.remove('ndrag'); }
 board.addEventListener('pointerup', e => {
   if (!ndrag) return;
-  const { el, n, lifted, ox, oy, sx, sy } = ndrag; ndrag = null;
+  const { el, n, lifted, ox, oy, sx, sy, t } = ndrag; ndrag = null;
   e.ltNote = true;                                   // this click was on a note: don't close it
-  if (!lifted) return openNote(n);                   // a click (not a drag) opens the note for writing / drawing
+  if (!lifted) {
+    const tt = t && t.closest && t.closest('.ntitle');   // a tap on the title: rename it right there
+    if (tt) return editInPlace(tt, n.title, val => { n.title = val.slice(0, 120); });
+    return openNote(n);                              // a tap anywhere else opens the note for writing / drawing
+  }
   const inBin = overTrash(e), binned = inBin && canRemove(n), finished = !inBin && overBin('doneBin', e);
   hideTrash();
   if (finished) {                                    // dropped on the checkmark: done, and off the board (it's on the Calendar)
@@ -2049,6 +2134,8 @@ function ongoingNotes() {
   return out;
 }
 function renderCal() {
+  if (CALWHO && (VIEW || !F.friends.some(f => f.id === CALWHO))) CALWHO = null;   // not friends any more
+  if (CALWHO) return renderFriendCal();
   const T = dateKey(), m = S.calMonth || T.slice(0, 7);
   const [y, mo] = m.split('-').map(Number);
   const done = [], open = [];
@@ -2066,7 +2153,7 @@ function renderCal() {
     if (!isDone(n)) openByDay[k] = (openByDay[k] || 0) + 1;
   }));
 
-  let html = `<div class="calpage"><div class="calhead"><button data-cal="-1" title="Previous month">‹</button>
+  let html = `<div class="calpage">${VIEW ? '' : whoBar()}<div class="calhead"><button data-cal="-1" title="Previous month">‹</button>
       <h2>${keyDate(m).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
       <button data-cal="1" title="Next month">›</button></div>
     ${S.theme && S.theme.cal === 'seasonal' ? `<div class="season">${SEASONS[seasonOf(m)].name}</div>` : ''}
@@ -2126,7 +2213,7 @@ function dayViewHTML(k, byDay, EV, ONG) {
   return `<div class="dayview${anim ? ' anim' : ''}" data-dv="bg"><div class="dv-card">
     <div class="dv-head"><button data-dv="prev" title="Previous day">‹</button><h2>${dayTitle(k)}</h2><button data-dv="next" title="Next day">›</button></div>
     <button class="dv-x" data-dv="close" title="Close">×</button>
-    <div class="evlist">${evs.map(e => `<div class="ev${e.b ? ' bday' : ''}"><span class="tm">${e.b ? '🎂' : e.tm || 'All day'}</span><span class="et">${esc(e.t)}</span>${e.g ? '<i class="gtag">Google</i>' : e.o ? '<i class="gtag">Outlook</i>' : e.pend && (gOn() || oOn()) ? `<i class="gtag">to ${gOn() ? 'Google' : 'Outlook'}</i>` : ''}${e.ro ? '' : `<button class="ev-x" data-dv="evdel" data-key="${esc(e.key)}" title="Remove event">×</button>`}</div>`).join('')}
+    <div class="evlist">${evs.map(e => `<div class="ev${e.b ? ' bday' : ''}"><span class="tm">${e.b ? '🎂' : e.tm || 'All day'}</span><span class="et">${esc(e.t)}</span>${e.by ? `<i class="gtag from">from ${esc(dname(e.by))}</i>` : ''}${e.g ? '<i class="gtag">Google</i>' : e.o ? '<i class="gtag">Outlook</i>' : e.pend && (gOn() || oOn()) ? `<i class="gtag">to ${gOn() ? 'Google' : 'Outlook'}</i>` : ''}${e.ro ? '' : `<button class="ev-x" data-dv="evdel" data-key="${esc(e.key)}" title="Remove event">×</button>`}</div>`).join('')}
       <form class="dv-add"><input name="t" placeholder="+ Add an event" maxlength="120" autocomplete="off"><input name="tm" type="time" title="Time (optional)"><button>Add</button></form></div>
     ${sec(`Finished${fin.length > 1 ? ` · ${fin.length}` : ''}`, fin)}
     ${sec('Ongoing', open)}
@@ -2137,6 +2224,10 @@ $('cal').addEventListener('submit', e => {
   if (!e.target.matches('.dv-add')) return;
   e.preventDefault();
   const f = e.target, title = f.t.value.trim(); if (!title || !DAYVIEW) return;
+  if (CALWHO) {                                       // on a friend's calendar: ask them to add it
+    const btn = f.querySelector('button'); btn.disabled = true;
+    return sendReq(CALWHO, { t: title.slice(0, 120), d: DAYVIEW, tm: f.tm.value || null }).finally(() => { btn.disabled = false; f.reset(); });
+  }
   const key = 'app:' + uid();
   S.events = evList().concat({ id: key, key, t: title.slice(0, 120), d: DAYVIEW, tm: f.tm.value || null, r: null, pend: 1 });   // pend: still to send to Google
   commit(); gSoon(300); oSoon(300);
@@ -2149,6 +2240,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') dayViewGo(addDays(DAYVIEW, e.key === 'ArrowLeft' ? -1 : 1));
 });
 $('cal').addEventListener('click', e => {
+  const who = e.target.closest('[data-who]');
+  if (who) { CALWHO = who.dataset.who || null; DAYVIEW = null; if (CALWHO) loadBusy(CALWHO); return renderCal(); }
   const ib = e.target.closest('[data-calimp]');
   if (ib) { const a = ib.dataset.calimp; if (a === 'clear') S.events = evList().filter(e => e.g || e.pend || String(e.key).startsWith('app:')); CALIMP = a === 'open' ? !CALIMP : false; return commit(); }
   const dv = e.target.closest('[data-dv]');
@@ -2356,7 +2449,9 @@ function gToEv(e, c) {
   else { const x = new Date(e.start.dateTime); d = dateKey(x); tm = `${pad(x.getHours())}:${pad(x.getMinutes())}`; }
   const b = e.eventType === 'birthday' || /#contacts@/.test(c.id);
   const key = `g:${c.id}:${e.id}`;
-  return { id: key, key, t: (e.summary || '(no title)').slice(0, 120), d, tm, r: null, g: 1, gid: e.id, cal: c.id,
+  let te = null;                                     // when it ends (same day only): friends see you busy until then
+  if (tm && e.end && e.end.dateTime) { const y = new Date(e.end.dateTime); if (dateKey(y) === d) te = `${pad(y.getHours())}:${pad(y.getMinutes())}`; }
+  return { id: key, key, t: (e.summary || '(no title)').slice(0, 120), d, tm, ...(te ? { te } : {}), r: null, g: 1, gid: e.id, cal: c.id,
     ...(b ? { b: 1 } : {}), ...(b || c.accessRole === 'reader' || c.accessRole === 'freeBusyReader' ? { ro: 1 } : {}) };
 }
 const hexId = s => 'lt' + [...s].map(ch => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');   // a Google event id made from the note's id
@@ -2527,7 +2622,9 @@ function oToEv(e, c) {
   if (e.isAllDay) d = e.start.dateTime.slice(0, 10);
   else { const x = new Date(e.start.dateTime.replace(/\.\d+$/, '') + 'Z'); d = dateKey(x); tm = `${pad(x.getHours())}:${pad(x.getMinutes())}`; }
   const b = /birthday/i.test(c.name || ''), key = `o:${c.id}:${e.id}`;
-  return { id: key, key, t: (e.subject || '(no title)').slice(0, 120), d, tm, r: null, o: 1, gid: e.id, cal: c.id,
+  let te = null;
+  if (tm && e.end && e.end.dateTime) { const y = new Date(e.end.dateTime.replace(/\.\d+$/, '') + 'Z'); if (dateKey(y) === d) te = `${pad(y.getHours())}:${pad(y.getMinutes())}`; }
+  return { id: key, key, t: (e.subject || '(no title)').slice(0, 120), d, tm, ...(te ? { te } : {}), r: null, o: 1, gid: e.id, cal: c.id,
     ...(b ? { b: 1 } : {}), ...(b || c.canEdit === false ? { ro: 1 } : {}) };
 }
 async function oSync() {
@@ -2997,7 +3094,7 @@ view.addEventListener('pointerdown', e => {
   if (e.button !== 0 || e.target.closest('button, .scale, .zoom') || e.target.isContentEditable) return;
   const card = e.target.closest('.node');
   const v = getView();
-  drag = { sx: e.clientX, sy: e.clientY, card, moved: false, ox: v.x, oy: v.y };
+  drag = { sx: e.clientX, sy: e.clientY, card, moved: false, ox: v.x, oy: v.y, t: e.target };
   const vn = card && VMAP[card.dataset.id];
   if (vn && vn.src && !isHub()) {           // cards in your own trees can be dragged; My Life arranges itself
     const moving = [];
@@ -3031,7 +3128,12 @@ const endDrag = () => {
   const d = drag; drag = null;
   view.classList.remove('panning');
   if (d.card) d.card.classList.remove('dragging');
-  if (!d.moved && d.card) clickCard(VMAP[d.card.dataset.id]);
+  if (!d.moved && d.card) {
+    const v = VMAP[d.card.dataset.id];               // a tap on a goal's name renames it; a tap anywhere else checks it off
+    const onName = d.t && d.t.closest && (d.t.closest('.title .sx') || (v && v.kind === 'root' && d.t.closest('.title')));
+    if (v && (v.src || v.kind === 'root') && onName) editTitle(v.id);
+    else clickCard(v);
+  }
   else persist();
 };
 view.addEventListener('pointerup', endDrag);
@@ -3086,12 +3188,8 @@ nodesEl.addEventListener('click', e => {
     }
   }
 });
-// Double-click the main card's title to rename it
-nodesEl.addEventListener('dblclick', e => {
-  const card = e.target.closest('.node.root'); if (card) editTitle(card.dataset.id);
-});
 function editTitle(id) {
-  const el = nodesEl.querySelector(`[data-id="${id}"] .title`); if (!el) return;
+  const el = nodesEl.querySelector(`[data-id="${id}"] .title`); if (!el || el.isContentEditable) return;
   const v = VMAP[id], before = v.title;
   el.textContent = before;
   el.contentEditable = 'true'; el.focus();
@@ -3214,7 +3312,7 @@ const DEFAULT_CLOUD = { url: 'https://rixfvtbtdybsdotxrwlu.supabase.co', key: 's
 const F = {
   cfg: (() => { try { return JSON.parse(localStorage.getItem(CLOUDKEY)) || DEFAULT_CLOUD; } catch { return DEFAULT_CLOUD; } })(),
   sb: null, user: null, me: null, needName: false, mode: 'in', busy: false, msg: '',
-  names: {}, friends: [], reqIn: [], reqOut: [], sel: null, items: [], month: dateKey().slice(0, 7),
+  names: {}, dn: {}, friends: [], reqIn: [], reqOut: [], sel: null, items: [], month: dateKey().slice(0, 7),
   newColor: '#fff3a8', chan: null,
 };
 const CHECK = '<svg width="24" height="22" viewBox="0 0 24 22"><path d="M3 12 9 18 21 3" stroke="#1d6fd1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -3222,6 +3320,24 @@ const okColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#fff3a8';
 const hashN = s => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7);
 const avatar = name => `<span class="av" style="background:hsl(${Math.abs(hashN(name)) % 360} 45% 52%)">${esc((name || '?')[0])}</span>`;
 const nameOf = id => id === F.user?.id ? 'you' : '@' + (F.names[id] || 'friend');
+const dname = id => F.dn[id] || (F.names[id] ? '@' + F.names[id] : 'A friend');    // the name someone chose to be called
+const myName = () => F.me ? (F.dn[F.me.id] || '@' + F.me.username) : '';
+// "Pick a username" (how friends add you) + "What should we call you?"
+function nameCardHTML(msg) {
+  return `<div class="fr-setup fr-card" style="max-width:420px"><h2>Make your profile</h2>
+    <form class="fr-form col" data-form="name" style="margin-top:10px">
+      <label class="fr-lbl">Username <span>Friends add you by this. 3–20 letters, numbers or _.</span></label>
+      <div class="fr-at"><b>@</b><input name="u" data-k="u" placeholder="username" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+      ${F.noDN ? '' : `<label class="fr-lbl">What should we call you? <span>Shown in greetings and to your friends.</span></label>
+      <input name="dn" data-k="dn" placeholder="Your name" maxlength="40" autocomplete="given-name">`}
+      <div><button class="btn">Continue</button></div></form>${msg}</div>`;
+}
+function displayCardHTML(msg) {
+  const u = F.pendingMe ? F.pendingMe.username : '';
+  return `<div class="fr-setup fr-card" style="max-width:420px"><h2>What should we call you?</h2>
+    <p class="fr-muted">Your username stays <b>@${esc(u)}</b>. This is the name you'll be greeted by, and what friends see.</p>
+    <form class="fr-form" data-form="dname" style="margin-top:14px"><input name="dn" data-k="dn" placeholder="Your name" maxlength="40" autocomplete="given-name"><button class="btn">Save</button></form>${msg}</div>`;
+}
 function frSay(m) { F.msg = m || ''; rf(); }
 function rf() { renderGate(); if (isFr()) { renderFriends(); renderChrome(); } else if (document.querySelector('aside')) renderChrome(); }
 
@@ -3245,21 +3361,29 @@ async function cloudInit() {
   } catch (e) { F.sb = null; frSay(e.message); }
 }
 async function onAuth(session) {
-  F.user = session?.user || null; F.me = null; F.needName = false;
+  F.user = session?.user || null; F.me = null; F.needName = false; F.needDisplay = false; F.pendingMe = null;
   if (F.chan) { F.sb.removeChannel(F.chan); F.chan = null; }
+  Object.assign(REQ, { inc: [], out: [], loaded: false, off: false }); CALWHO = null; BUSY_OFF = false;
   if (!F.user) { AUTHOR = null; if (VIEW) { leaveFriendSpace(); render(); } return rf(); }
-  const { data } = await F.sb.from('profiles').select('id,username').eq('id', F.user.id).maybeSingle();
+  F.needDisplay = false;
+  let pr = await F.sb.from('profiles').select('id,username,display_name').eq('id', F.user.id).maybeSingle();
+  if (pr.error) { F.noDN = true; pr = await F.sb.from('profiles').select('id,username').eq('id', F.user.id).maybeSingle(); }   // database not updated yet
+  const data = pr.data;
   if (!data) { F.needName = true; return rf(); }
-  F.me = data; F.names[data.id] = data.username; F.sel = F.sel || data.id;
+  if (!F.noDN && !data.display_name) { F.needDisplay = true; F.pendingMe = data; return rf(); }   // ask once what to call you
+  F.me = data; F.names[data.id] = data.username; if (data.display_name) F.dn[data.id] = data.display_name; F.sel = F.sel || data.id;
   AUTHOR = data.id;
   switchAccount(data.id);
   try { MYBASE = JSON.parse(localStorage.getItem(BASEKEY + data.id)) || {}; } catch { MYBASE = {}; }
   F.chan = F.sb.channel('lt-live')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'shared_items' }, () => scheduleSync(300))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => soon(loadFriends))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cal_requests' }, () => soon(loadReqs))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'busy' }, () => soon(reloadBusy))
     .subscribe();
   await loadFriends();
   rf(); runSyncNow();
+  loadReqs(); busySoon(1500);
   calFromSignIn(session);
   await followInvite();
 }
@@ -3457,7 +3581,7 @@ function markSeen(lid) {
   if (ch) { saveInbox(l); renderInbox(); renderBoardTabs(); if (isHome()) renderHome(); }
 }
 function renderInbox() {
-  const n = inboxList().filter(m => !m.seen).length, b = $('inboxN');
+  const n = inboxList().filter(m => !m.seen).length + reqCount(), b = $('inboxN');
   b.textContent = n > 9 ? '9+' : n; b.classList.toggle('on', n > 0);
   $('inboxBtn').style.display = F.me ? '' : 'none';
   document.title = (n ? `(${n}) ` : '') + 'Life Tracker';
@@ -3466,20 +3590,28 @@ function renderInbox() {
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago'
   : s < 86400 ? Math.floor(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 function fillInbox() {
-  const l = inboxList();
-  $('inboxPanel').innerHTML = `<div class="hd">Messages${l.some(m => !m.seen) ? '<button data-ib="read">Mark all read</button>' : ''}</div>`
+  const l = inboxList(), inc = REQ ? REQ.inc : [], rep = replies();
+  const word = { accepted: 'added', declined: 'declined' };
+  const reqHTML = (inc.length ? `<div class="sec">Calendar requests</div>${inc.map(reqRowHTML).join('')}` : '')
+    + (rep.length ? `<div class="sec">Replies</div>${rep.map(r => `<div class="rq rep ${r.status}" data-rid="${esc(r.id)}">${avatar(dname(r.to_user).replace(/^@/, ''))}<div class="rq-w">
+        <div class="rq-who"><b>${esc(dname(r.to_user))}</b> ${word[r.status] || r.status} <span class="rq-t">${esc((r.data || {}).t || '')}</span></div>
+        <div class="rq-when">${esc(reqWhen(r.data || {}))}</div></div><div class="rq-b"><button class="rq-no" data-rq="clear" data-rid="${esc(r.id)}" title="Clear" aria-label="Clear">✕</button></div></div>`).join('')}` : '');
+  if (rep.length) lsAdd(REPLYKEY, rep.map(r => r.id));   // replies count as read once you've seen them here
+  $('inboxPanel').innerHTML = `<div class="hd">Inbox${l.some(m => !m.seen) ? '<button data-ib="read">Mark all read</button>' : ''}</div>`
+    + reqHTML + (l.length && reqHTML ? '<div class="sec">Messages</div>' : '')
     + (l.length ? l.map(m => `<button class="msg${m.seen ? '' : ' new'}" data-ib="open" data-lid="${esc(m.lid)}">${avatar(m.name)}
-        <span class="w"><div class="who"><b>@${esc(m.name)}</b> sent you a sticky note</div><div class="when">${ago(m.at)}</div>
+        <span class="w"><div class="who"><b>${esc(F.dn[m.from] || '@' + m.name)}</b> sent you a sticky note</div><div class="when">${ago(m.at)}</div>
         <div class="mininote" style="--n:${okColor(m.color)}">${esc(m.title)}</div></span></button>`).join('')
-      : '<div class="empty">No messages yet. When a friend sends you a sticky note, it shows up here.</div>');
+      : reqHTML ? '' : '<div class="empty">Nothing here yet. Sticky notes and calendar requests from friends show up here.</div>');
 }
-function openInbox() { fillInbox(); $('inboxPanel').classList.add('open'); }
+function openInbox() { fillInbox(); $('inboxPanel').classList.add('open'); setTimeout(renderInbox, 0); }
 $('inboxBtn').addEventListener('click', e => {
   e.stopPropagation();
   if ($('inboxPanel').classList.contains('open')) $('inboxPanel').classList.remove('open'); else openInbox();
 });
 $('inboxPanel').addEventListener('click', e => {
   e.stopPropagation();
+  const q = e.target.closest('[data-rq]'); if (q) return rqClick(q);
   const b = e.target.closest('[data-ib]'); if (!b) return;
   if (b.dataset.ib === 'read') return markSeen();
   $('inboxPanel').classList.remove('open'); markSeen(b.dataset.lid); goToNote(b.dataset.lid);
@@ -3505,7 +3637,7 @@ function playPops() {                            // one at a time, and only whil
   POPPING = true;
   const m = POPQ.shift(), p = $('msgPop');
   p.innerHTML = `<div class="mp-head">You got a new message</div>
-    <div class="mp-from">${avatar(m.name)} from @${esc(m.name)}</div>
+    <div class="mp-from">${avatar(F.dn[m.from] || m.name)} from ${esc(F.dn[m.from] || '@' + m.name)}</div>
     <div class="mp-note" style="--n:${okColor(m.color)}"><b>${esc(m.title)}</b>${m.items.map(x => `<div class="li">${esc(x)}</div>`).join('')}
       ${m.text ? `<div class="tx">${esc(m.text)}</div>` : ''}<div class="by">– ${esc(m.name)}</div></div>
     <div class="mp-btns"><button data-mp="view">View on Board</button><button class="ghost" data-mp="later">Put in inbox</button></div>`;
@@ -3530,6 +3662,188 @@ function playPops() {                            // one at a time, and only whil
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) playPops(); });
 
+// ---- Calendar requests: a friend asks to put something on your calendar. You accept ✓ or decline ✕.
+// It pops up when you open the app (with a hello); close it and it waits in your inbox ----
+var REQ = { inc: [], out: [], loaded: false, off: false };   // var: the inbox badge can ask before this line has run
+var PROMPTKEY = 'lifeTracker.reqPrompted.', REPLYKEY = 'lifeTracker.replySeen.';
+var WELCOME = false, RP_T = null;                    // WELCOME: say hello the first time the app opens this visit
+function fmtTm(tm) { return tm ? new Date(`2000-01-01T${tm}:00`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''; }
+function reqWhen(d) { return (/^\d{4}-\d\d-\d\d$/.test(d.d || '') ? fmtK(d.d, { weekday: 'short', month: 'short', day: 'numeric' }) : '') + (d.tm ? ' · ' + fmtTm(d.tm) : ''); }
+function lsList(k) { try { return JSON.parse(localStorage.getItem(k + myId())) || []; } catch { return []; } }
+function lsAdd(k, ids) { const s = new Set(lsList(k)); ids.forEach(i => s.add(i)); try { localStorage.setItem(k + myId(), JSON.stringify([...s].slice(-300))); } catch {} }
+function replies() { return REQ ? REQ.out.filter(r => r.status !== 'pending') : []; }
+function newReplies() { const seen = lsList(REPLYKEY); return replies().filter(r => !seen.includes(r.id)); }
+function reqCount() { return REQ ? REQ.inc.length + newReplies().length : 0; }
+async function loadReqs() {
+  if (!F.me || REQ.off) return;
+  const { data, error } = await F.sb.from('cal_requests').select('id,from_user,to_user,data,status,created_at');
+  if (error) { REQ.off = true; REQ.loaded = true; return maybePrompt(); }      // the database isn't updated yet: the feature stays hidden
+  const me = F.me.id, rows = data || [];
+  const unknown = [...new Set(rows.map(r => r.from_user === me ? r.to_user : r.from_user))].filter(id => !F.names[id]);
+  if (unknown.length) {
+    const { data: ps } = await F.sb.from('profiles').select(F.noDN ? 'id,username' : 'id,username,display_name').in('id', unknown);
+    (ps || []).forEach(p => { F.names[p.id] = p.username; if (p.display_name) F.dn[p.id] = p.display_name; });
+  }
+  rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  REQ.inc = rows.filter(r => r.to_user === me && r.status === 'pending');
+  REQ.out = rows.filter(r => r.from_user === me);
+  REQ.loaded = true;
+  renderInbox(); if (isHome()) renderHome(); if (isCal() && CALWHO) renderCal();
+  maybePrompt();
+}
+function reqRowHTML(r) {
+  const d = r.data || {}, nm = dname(r.from_user);
+  return `<div class="rq" data-rid="${esc(r.id)}">${avatar(nm.replace(/^@/, ''))}<div class="rq-w">
+      <div class="rq-who"><b>${esc(nm)}</b> wants to add to your calendar</div>
+      <div class="rq-t">${esc(d.t || 'Event')}</div><div class="rq-when">${esc(reqWhen(d))}</div></div>
+    <div class="rq-b"><button class="rq-ok" data-rq="yes" data-rid="${esc(r.id)}" title="Accept: add it to my calendar" aria-label="Accept">✓</button>
+      <button class="rq-no" data-rq="no" data-rid="${esc(r.id)}" title="Decline" aria-label="Decline">✕</button></div></div>`;
+}
+function maybePrompt() {
+  const p = $('reqPop');
+  if (GATED || !F.me || !REQ.loaded || document.hidden || p.classList.contains('show') || POPPING) return;
+  const done = lsList(PROMPTKEY), fresh = REQ.inc.filter(r => !done.includes(r.id));
+  if (!WELCOME && !fresh.length) return;
+  const greet = WELCOME; WELCOME = false;
+  lsAdd(PROMPTKEY, fresh.map(r => r.id));          // asked once; after that they wait in the inbox
+  p.innerHTML = `<div class="rp-card">
+    ${fresh.length ? '<button class="rp-x" data-rp="close" title="Close (they stay in your inbox)" aria-label="Close">×</button>' : ''}
+    ${greet ? `<div class="rp-hi">${greeting()}, ${esc(myName())}</div>
+      <div class="rp-date">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>` : ''}
+    ${fresh.length ? `<div class="rp-h">${fresh.length === 1 ? 'You have a calendar request' : `You have ${fresh.length} calendar requests`}</div>
+      <div class="rp-list">${fresh.map(reqRowHTML).join('')}</div>
+      <p class="rp-note">Not now? Close this and they'll wait in your inbox.</p>` : ''}</div>`;
+  p.className = 'show' + (fresh.length ? '' : ' quick');
+  requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('in')));
+  clearTimeout(RP_T); if (!fresh.length) RP_T = setTimeout(closePrompt, 2600);
+}
+function closePrompt() {
+  const p = $('reqPop'); if (!p.classList.contains('show')) return;
+  clearTimeout(RP_T); const left = !!p.querySelector('.rq');
+  p.classList.remove('in'); p.classList.add('out');
+  setTimeout(() => {
+    p.className = ''; p.innerHTML = ''; renderInbox();
+    if (left) { const ib = $('inboxBtn'); ib.classList.remove('bump'); void ib.offsetWidth; ib.classList.add('bump'); }
+    playPops();
+  }, 260);
+}
+$('reqPop').addEventListener('click', e => {
+  const b = e.target.closest('[data-rq]'); if (b) return rqClick(b);
+  if (e.target.closest('[data-rp="close"]') || !e.target.closest('.rp-card') || $('reqPop').classList.contains('quick')) closePrompt();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('reqPop').classList.contains('show')) closePrompt(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && F.me) loadReqs(); });
+async function rqClick(b) {
+  const id = b.dataset.rid, a = b.dataset.rq;
+  if (a === 'clear') {                               // a reply to a request you sent: clear it away
+    REQ.out = REQ.out.filter(r => r.id !== id); fillInbox(); renderInbox();
+    return F.sb.from('cal_requests').delete().eq('id', id);
+  }
+  const r = REQ.inc.find(x => x.id === id); if (!r) return;
+  b.closest('.rq')?.classList.add('busy');
+  const yes = a === 'yes';
+  const { error } = await F.sb.from('cal_requests').update({ status: yes ? 'accepted' : 'declined' }).eq('id', id);
+  if (error) { b.closest('.rq')?.classList.remove('busy'); return toast('Couldn’t answer that: ' + error.message); }
+  REQ.inc = REQ.inc.filter(x => x.id !== id);
+  const d = r.data || {};
+  if (yes && /^\d{4}-\d\d-\d\d$/.test(d.d || '')) {
+    const key = 'app:' + uid();
+    S.events = evList().concat({ id: key, key, t: String(d.t || 'Event').slice(0, 120), d: d.d, tm: /^\d\d:\d\d$/.test(d.tm || '') ? d.tm : null, r: null, pend: 1, by: r.from_user });
+    commit(); gSoon(300); oSoon(300);
+    toast(`Added “${d.t || 'Event'}” to your calendar`);
+  } else toast('Declined');
+  document.querySelectorAll(`.rq[data-rid="${CSS.escape(id)}"]`).forEach(el => { el.classList.add('gone'); setTimeout(() => el.remove(), 220); });
+  setTimeout(() => { if ($('reqPop').classList.contains('show') && !$('reqPop').querySelector('.rq')) closePrompt(); if ($('inboxPanel').classList.contains('open')) fillInbox(); }, 240);
+  renderInbox(); if (isHome()) renderHome();
+}
+async function sendReq(to, d) {                      // ask a friend to put something on their calendar
+  const { error } = await F.sb.from('cal_requests').insert({ from_user: F.me.id, to_user: to, data: d });
+  if (error) return toast(/relation|schema cache|does not exist/i.test(error.message) ? 'Calendar requests aren’t switched on yet.' : 'Couldn’t send: ' + error.message);
+  toast(`Sent to ${dname(to)}. They'll be asked to accept.`);
+  loadReqs();
+}
+
+// ---- Busy / free: friends see WHEN you're busy (never what it is), from your calendar events ----
+const BUSYKEY = 'lifeTracker.busyH.';
+var BUSY_T = null, BUSY_OFF = false;
+const plusHour = tm => { const [h, m] = tm.split(':').map(Number); return h >= 23 ? '23:59' : `${pad(h + 1)}:${pad(m)}`; };
+function busySlots() {
+  const T = dateKey(), ev = evOn(T, addDays(T, 120)), out = [], seen = new Set();
+  Object.keys(ev).sort().forEach(k => ev[k].forEach(e => {
+    if (e.b) return;                                 // birthdays don't make you busy
+    const s = e.tm ? { d: k, s: e.tm, e: e.te && e.te > e.tm ? e.te : plusHour(e.tm) } : { d: k }, id = JSON.stringify(s);
+    if (!seen.has(id)) { seen.add(id); out.push(s); }
+  }));
+  return out.slice(0, 600);
+}
+function busySoon(ms = 5000) { if (!F.me || BUSY_OFF || VIEW) return; clearTimeout(BUSY_T); BUSY_T = setTimeout(pushBusy, ms); }
+async function pushBusy() {
+  if (!F.me || BUSY_OFF || VIEW) return;
+  const slots = busySlots(), h = hashStr(JSON.stringify(slots)) + ':' + dateKey();
+  if (localStorage.getItem(BUSYKEY + F.me.id) === h) return;
+  const { error } = await F.sb.from('busy').upsert({ owner: F.me.id, slots, updated_at: new Date().toISOString() });
+  if (error) { if (/relation|schema cache|does not exist/i.test(error.message)) BUSY_OFF = true; return; }
+  try { localStorage.setItem(BUSYKEY + F.me.id, h); } catch {}
+}
+// a friend's calendar: only busy / free, plus anything you've asked them to add
+var CALWHO = null, FBUSY = {};
+async function loadBusy(id) {
+  if (!F.me || !id) return;
+  const { data, error } = await F.sb.from('busy').select('owner,slots,updated_at').eq('owner', id).maybeSingle();
+  FBUSY[id] = error ? { err: 1, slots: [] } : (data || { none: 1, slots: [] });
+  if (isCal() && CALWHO === id) renderCal();
+}
+function reloadBusy() { if (CALWHO) loadBusy(CALWHO); }
+function openFriendCal(id) { if (VIEW) leaveFriendSpace(); CALWHO = id || null; DAYVIEW = null; S.calSel = null; openTree(CAL); if (id) loadBusy(id); loadReqs(); }
+function whoBar() {
+  if (!F.me || !F.friends.length) return '';
+  const chip = (id, label, art) => `<button class="${(CALWHO || '') === id ? 'on' : ''}" data-who="${esc(id)}">${art}<span>${esc(label)}</span></button>`;
+  return `<div class="whobar">${chip('', 'Me', '')}${F.friends.map(f => chip(f.id, dname(f.id), avatar(dname(f.id).replace(/^@/, '')))).join('')}</div>`;
+}
+function renderFriendCal() {
+  const id = CALWHO, nm = dname(id), T = dateKey(), m = S.calMonth || T.slice(0, 7), [y, mo] = m.split('-').map(Number);
+  const B = FBUSY[id], byDay = {}, mine = {};
+  ((B && B.slots) || []).forEach(s => (byDay[s.d] = byDay[s.d] || []).push(s));
+  REQ.out.filter(r => r.to_user === id).forEach(r => { const d = r.data || {}; (mine[d.d] = mine[d.d] || []).push(r); });
+  const state = !B ? 'Loading…' : B.err ? 'Couldn’t load their calendar.' : B.none ? `${esc(nm)} hasn't opened Life Tracker since busy times were added.`
+    : `Busy / free · updated ${ago(Date.parse(B.updated_at) || Date.now())}`;
+  let html = `<div class="calpage fcal">${whoBar()}<div class="calhead"><button data-cal="-1" title="Previous month">‹</button>
+      <h2>${keyDate(m).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+      <button data-cal="1" title="Next month">›</button></div>
+    <div class="calsum"><b>${esc(nm)}</b>'s calendar · ${state}</div>
+    <p class="fcal-tip">🔒 You only see when ${esc(nm)} is busy, never what it is. Tap a day to ask them to add something.</p>`;
+  const startDow = new Date(y, mo - 1, 1).getDay(), daysIn = new Date(y, mo, 0).getDate(), weeks = Math.ceil((startDow + daysIn) / 7);
+  html += '<div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < weeks * 7; i++) {
+    const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
+    const sl = (byDay[k] || []).slice().sort((a, b) => (a.s || '').localeCompare(b.s || '')), asked = mine[k] || [];
+    const chips = (sl.some(s => !s.s) ? ['<div class="chip busy">Busy all day</div>'] : sl.slice(0, 2).map(s => `<div class="chip busy">${fmtTm(s.s)}</div>`))
+      .concat(asked.slice(0, 1).map(r => `<div class="chip asked ${r.status}">${r.status === 'accepted' ? '✓ ' : r.status === 'declined' ? '✕ ' : '… '}${esc((r.data || {}).t || '')}</div>`)).join('');
+    const more = sl.length > 2 && !sl.some(s => !s.s) ? `<div class="more">+${sl.length - 2} more</div>` : '';
+    const free = !sl.length && k >= T && B && !B.err && !B.none ? '<div class="free">Free</div>' : '';
+    html += `<div class="cell${inMonth ? '' : ' out'}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}"><span class="num">${date.getDate()}</span>${chips}${more}${free}</div>`;
+  }
+  html += '</div></div>';
+  if (DAYVIEW) html += friendDayHTML(DAYVIEW, byDay, mine);
+  $('cal').innerHTML = html;
+}
+function friendDayHTML(k, byDay, mine) {
+  const id = CALWHO, nm = dname(id), B = FBUSY[id] || {}, sl = (byDay[k] || []).slice().sort((a, b) => (a.s || '').localeCompare(b.s || ''));
+  const anim = DV_ANIM; DV_ANIM = false;
+  const st = { pending: 'Waiting for an answer', accepted: 'Added ✓', declined: 'Declined' };
+  return `<div class="dayview${anim ? ' anim' : ''}" data-dv="bg"><div class="dv-card">
+    <div class="dv-head"><button data-dv="prev" title="Previous day">‹</button><h2>${dayTitle(k)}</h2><button data-dv="next" title="Next day">›</button></div>
+    <button class="dv-x" data-dv="close" title="Close">×</button>
+    <div class="evlist">${B.none || B.err ? `<p class="cal-empty">${esc(nm)}'s busy times aren't available yet.</p>`
+      : sl.length ? sl.map(s => `<div class="ev fbusy"><span class="tm">${s.s ? `${fmtTm(s.s)} – ${fmtTm(s.e)}` : 'All day'}</span><span class="et">Busy</span></div>`).join('')
+      : '<div class="ev ffree"><span class="tm">All day</span><span class="et">Free</span></div>'}</div>
+    ${(mine[k] || []).length ? `<h4>You asked ${esc(nm)}</h4><div class="evlist">${mine[k].map(r => `<div class="ev asked ${r.status}"><span class="tm">${r.data && r.data.tm ? fmtTm(r.data.tm) : 'All day'}</span><span class="et">${esc((r.data || {}).t || '')}</span><i class="gtag">${st[r.status] || ''}</i></div>`).join('')}</div>` : ''}
+    <h4>Ask ${esc(nm)} to add something</h4>
+    <form class="dv-add"><input name="t" placeholder="What is it?" maxlength="120" autocomplete="off"><input name="tm" type="time" title="Time (optional)"><button>Send</button></form>
+    <p class="fcal-tip">${esc(nm)} gets asked to accept ✓ or decline ✕. If they accept, it goes on their calendar.</p>
+  </div></div>`;
+}
+
 // ---- Sign in first: nothing shows until you're signed in, then you land on Home ----
 let GATED = true;
 function renderGate() {
@@ -3540,6 +3854,8 @@ function renderGate() {
       if (VIEW) leaveFriendSpace();
       const go = localStorage.getItem(INVKEY) ? FRIENDS : HOME;
       S.current = go; S.trail = [go]; render();
+      try { WELCOME = !sessionStorage.getItem('lifeTracker.greeted.' + F.me.id); sessionStorage.setItem('lifeTracker.greeted.' + F.me.id, '1'); } catch { WELCOME = true; }
+      setTimeout(maybePrompt, 500);                   // "Good evening, Kyle" + any calendar requests waiting for you
       setTimeout(playPops, 700);
     }
     return;
@@ -3547,16 +3863,17 @@ function renderGate() {
   GATED = true; document.body.classList.add('gated');
   $('inboxPanel').classList.remove('open'); $('msgPop').className = '';
   const a = document.activeElement, keep = a && g.contains(a) && a.dataset.k ? { k: a.dataset.k, v: a.value, s: a.selectionStart } : null;
+  const typed = [...g.querySelectorAll('input[data-k]:not([type=password])')].map(i => [i.dataset.k, i.value]);   // keep what you typed when a message shows
   const msg = F.msg ? `<p class="fr-msg">${esc(F.msg)}</p>` : '';
   const card = !F.sb ? (F.msg ? `<div class="fr-setup fr-card"><h2>Can't connect</h2>${msg}<p><button class="btn" data-fa="retry">Try again</button></p></div>`
                               : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Connecting…</p></div>`)
     : !F.user ? frAuthHTML(msg)
-    : F.needName ? `<div class="fr-setup fr-card"><h2>Pick a username</h2>
-        <p class="fr-muted">Friends find you by this name. 3–20 letters, numbers or _.</p>
-        <form class="fr-form" data-form="name" style="margin-top:14px"><input name="u" data-k="u" placeholder="username" maxlength="20" autocomplete="off"><button class="btn">Save</button></form>${msg}</div>`
+    : F.needName ? nameCardHTML(msg)
+    : F.needDisplay ? displayCardHTML(msg)
     : `<div class="fr-setup fr-card"><p class="fr-muted" style="text-align:center;margin:0">Opening your board…</p>${msg}</div>`;
   g.innerHTML = `<div class="brand">${$('logo').outerHTML.replace(' id="logo"', '')}<h1>Life Tracker</h1><p>Your goals, sticky notes and friends in one place.</p></div>
     ${card}<div class="deco"><i style="--n:#fff3a8;--r:-6deg"></i><i style="--n:#ffc8dd;--r:4deg"></i><i style="--n:#bde0fe;--r:-2deg"></i><i style="--n:#c8f2d0;--r:5deg"></i></div>`;
+  typed.forEach(([k, v]) => { const i = g.querySelector(`[data-k="${CSS.escape(k)}"]`); if (i && v) i.value = v; });
   if (keep) { const i = g.querySelector(`[data-k="${CSS.escape(keep.k)}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
 
@@ -3604,8 +3921,8 @@ async function loadFriends() {
   const me = F.me.id, other = r => r.requester === me ? r.addressee : r.requester;
   const ids = [...new Set(rows.map(other))];
   if (ids.length) {
-    const { data: ps } = await F.sb.from('profiles').select('id,username').in('id', ids);
-    (ps || []).forEach(p => { F.names[p.id] = p.username; });
+    const { data: ps } = await F.sb.from('profiles').select(F.noDN ? 'id,username' : 'id,username,display_name').in('id', ids);
+    (ps || []).forEach(p => { F.names[p.id] = p.username; if (p.display_name) F.dn[p.id] = p.display_name; });
   }
   const pick = f => rows.filter(f).map(r => ({ fid: r.id, id: other(r) }))
     .sort((a, b) => (F.names[a.id] || '').localeCompare(F.names[b.id] || ''));
@@ -3632,9 +3949,8 @@ function renderFriends() {
   else if (!F.sb) el.innerHTML = `<div class="fr-setup fr-card"><h2>Friends</h2><p class="fr-muted">Connecting…</p>${msg}
     <p><button class="btn ghost" data-fa="disconnect">Change connection</button></p></div>`;
   else if (!F.user) el.innerHTML = frAuthHTML(msg);
-  else if (F.needName) el.innerHTML = `<div class="fr-setup fr-card"><h2>Pick a username</h2>
-    <p class="fr-muted">Friends add you by this name. 3–20 letters, numbers or _.</p>
-    <form class="fr-form" data-form="name" style="margin-top:14px"><input name="u" data-k="u" placeholder="username" maxlength="20" autocomplete="off"><button class="btn">Save</button></form>${msg}</div>`;
+  else if (F.needName) el.innerHTML = nameCardHTML(msg);
+  else if (F.needDisplay) el.innerHTML = displayCardHTML(msg);
   else if (!F.me) el.innerHTML = `<div class="fr-setup fr-card"><p class="fr-muted">Loading…</p>${msg}</div>`;
   else el.innerHTML = `<div class="fr-wrap">${frSideHTML(msg)}${frSpaceHTML()}</div>`;
   if (keep) { const i = el.querySelector(`[data-k="${CSS.escape(keep.k)}"]`); if (i) { i.value = keep.v; i.focus(); try { i.setSelectionRange(keep.s, keep.s); } catch {} } }
@@ -3675,11 +3991,14 @@ function frAuthHTML(msg) {
     ${msg}</div>`;
 }
 function frSideHTML(msg) {
-  const me = F.me, row = (p, extra = '') => `<div class="fr-row${F.sel === p.id ? ' cur' : ''}" data-fa="open" data-id="${p.id}">
-    ${avatar(F.names[p.id])}<span class="nm">@${esc(F.names[p.id] || 'friend')}</span>${extra}</div>`;
+  const me = F.me, nmHTML = id => F.dn[id] ? `${esc(F.dn[id])} <small>@${esc(F.names[id] || '')}</small>` : `@${esc(F.names[id] || 'friend')}`;
+  const row = (p, extra = '') => `<div class="fr-row${F.sel === p.id ? ' cur' : ''}" data-fa="open" data-id="${p.id}">
+    ${avatar(F.dn[p.id] || F.names[p.id])}<span class="nm">${nmHTML(p.id)}</span>${extra}</div>`;
   return `<div class="fr-side fr-card">
     <h3>You</h3>
-    <div class="fr-row${F.sel === me.id ? ' cur' : ''}" data-fa="open" data-id="${me.id}">${avatar(me.username)}<span class="nm">@${esc(me.username)}</span><span class="sm">my board</span></div>
+    <div class="fr-row${F.sel === me.id ? ' cur' : ''}" data-fa="open" data-id="${me.id}">${avatar(F.dn[me.id] || me.username)}<span class="nm">${nmHTML(me.id)}</span><span class="sm">my board</span></div>
+    ${F.noDN ? '' : F.editName ? `<form class="fr-form" data-form="dname" style="margin:6px 0 4px"><input name="dn" data-k="dn" value="${esc(F.dn[me.id] || '')}" placeholder="What should we call you?" maxlength="40" autocomplete="given-name"><button class="btn">Save</button></form>`
+      : `<button class="lnk sm fr-editname" data-fa="editname">Change what we call you</button>`}
     <h3>Add a friend</h3>
     <form class="fr-form" data-form="add"><input name="u" data-k="addf" placeholder="their username" autocomplete="off"><button class="btn">Add</button></form>${msg}
     ${F.reqIn.length ? `<h3>Friend requests</h3>${F.reqIn.map(r => `<div class="fr-row" style="cursor:default">${avatar(F.names[r.id])}<span class="nm">@${esc(F.names[r.id] || '?')}</span>
@@ -3694,17 +4013,17 @@ function frSideHTML(msg) {
   </div>`;
 }
 function frSpaceHTML() {
-  const mine = F.sel === F.me.id, name = esc(F.names[F.sel] || 'friend');
+  const mine = F.sel === F.me.id, name = esc(dname(F.sel));
   const tile = (act, title, sub, art) => `<button class="fr-open" data-fa="${act}">${art}<b>${title}</b><span>${sub}</span></button>`;
   const noteArt = `<span class="art"><i style="--n:#fff3a8;--r:-4deg"></i><i style="--n:#ffc8dd;--r:3deg"></i><i style="--n:#bde0fe;--r:-1deg"></i></span>`;
   const calArt = `<span class="art cal">${Array.from({ length: 14 }, (_, i) => `<em${i === 9 ? ' class="hit"' : ''}></em>`).join('')}</span>`;
   const status = F.syncErr ? `<p class="fr-msg">Sync problem: ${esc(F.syncErr)}</p>` : '';
-  return `<div class="fr-main"><h2>${mine ? 'Your Board &amp; Calendar' : '@' + name}</h2>
+  return `<div class="fr-main"><h2>${mine ? 'Your Board &amp; Calendar' : name}</h2>
     <p class="fr-sub">${mine
-      ? 'Your Board and Calendar are private. Notes friends send you land in the Social section of your Board, with their name on them.'
-      : `Send @${name} sticky notes. They pop up for them and land in the Social section of their Board. 🔒 Only you and @${name} can see the notes you send; you never see their own notes or anyone else's.`}</p>
+      ? 'Your Board and Calendar are private. Notes friends send you land in the Social section of your Board, with their name on them. Friends can see when you’re busy (never what it is), and can ask to add things to your calendar.'
+      : `Send ${name} sticky notes, or ask to add something to their calendar. 🔒 You only see when ${name} is busy, never what it is, and never their own notes.`}</p>
     <div class="fr-opens">${mine ? tile('myboard', 'My Board', 'Mine + Social sticky notes', noteArt) + tile('mycal', 'My Calendar', 'Finished notes &amp; drawings', calArt)
-      : tile('fboard', `Send @${name} a note`, 'Notes you sent them', noteArt)}</div>${status}
+      : tile('fboard', `Send ${name} a note`, 'Notes you sent them', noteArt) + tile('fcal', `${name}'s calendar`, 'See when they’re busy · ask to add an event', calArt)}</div>${status}
   </div>`;
 }
 // ---- Friends page actions ----
@@ -3734,11 +4053,21 @@ document.addEventListener('submit', async e => {
     return;
   }
   if (kind === 'name') {
-    const u = v('u').toLowerCase();
-    if (!/^[a-z0-9_]{3,20}$/.test(u)) return frSay('Use 3–20 letters, numbers or _.');
-    const { error } = await F.sb.from('profiles').insert({ id: F.user.id, username: u });
+    const u = v('u').toLowerCase().replace(/^@/, ''), dn = v('dn').replace(/\s+/g, ' ').slice(0, 40);
+    if (!/^[a-z0-9_]{3,20}$/.test(u)) return frSay('Usernames use 3–20 letters, numbers or _.');
+    if (!F.noDN && !dn) return frSay('Tell us what to call you.');
+    let { error } = await F.sb.from('profiles').insert({ id: F.user.id, username: u, ...(F.noDN ? {} : { display_name: dn }) });
+    if (error && /display_name/.test(error.message || '')) { F.noDN = true; ({ error } = await F.sb.from('profiles').insert({ id: F.user.id, username: u })); }
     if (error) return frSay(error.code === '23505' ? 'That username is taken.' : error.message);
     F.msg = ''; return onAuth((await F.sb.auth.getSession()).data.session);
+  }
+  if (kind === 'dname') {                              // what to call you (first time, or changed on the Friends page)
+    const dn = v('dn').replace(/\s+/g, ' ').slice(0, 40); if (!dn) return frSay('Tell us what to call you.');
+    const { error } = await F.sb.from('profiles').update({ display_name: dn }).eq('id', F.user.id);
+    if (error) return frSay(error.message);
+    F.msg = ''; F.editName = false;
+    if (F.me) { F.dn[F.me.id] = dn; rf(); if (isHome()) renderHome(); toast('Name saved'); return; }
+    return onAuth((await F.sb.auth.getSession()).data.session);
   }
   if (kind === 'add') {
     const u = v('u').toLowerCase().replace(/^@/, ''); if (!u) return;
@@ -3790,8 +4119,11 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'open') { if (e.target.closest('.x')) return; F.sel = b.dataset.id; return rf(); }
-  if (a === 'fboard' || a === 'fcal') return openFriendSpace(F.sel, a === 'fcal' ? CAL : BOARD);
-  if (a === 'myboard' || a === 'mycal') return openTree(a === 'mycal' ? CAL : BOARD);
+  if (a === 'fboard') return openFriendSpace(F.sel, BOARD);
+  if (a === 'fcal') return openFriendCal(F.sel);
+  if (a === 'editname') { F.editName = true; rf(); return setTimeout(() => friendsEl.querySelector('input[name=dn]')?.focus(), 0); }
+  if (a === 'mycal') return openFriendCal(null);
+  if (a === 'myboard') return openTree(BOARD);
   if (a === 'accept') return frRun(F.sb.rpc('accept_friend', { fid: +b.dataset.fid }), loadFriends);
   if (a === 'unfriend') {
     return frRun(F.sb.from('friendships').delete().eq('id', +b.dataset.fid), loadFriends);
