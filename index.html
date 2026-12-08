@@ -76,6 +76,10 @@
   .flame.risk { opacity: .5; animation: none; }
   @keyframes flick { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.05, .96) rotate(-2deg); } }
   @media (prefers-reduced-motion: reduce) { .flame.lit { animation: none; } }
+  .logtog { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 4px 6px; margin-left: -6px; box-sizing: content-box; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .logtog:hover { background: rgba(0,0,0,.05); }
+  .logtog svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .2s; }
+  .logtog.open svg { rotate: 180deg; }
   .setb { margin-right: auto; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mut); cursor: pointer; transition: color .15s, background .15s, rotate .4s; }
   .setb svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .setb:hover { color: var(--text); background: rgba(0,0,0,.06); rotate: 60deg; }
@@ -548,18 +552,18 @@
     box-shadow: 0 4px 8px -2px rgba(0,0,0,.25); }
   #boardHead span { font-family: "Caveat", "Patrick Hand", "Segoe Print", "Ink Free", cursive; font-size: 38px; font-weight: 700; color: #3a2614; letter-spacing: .5px;
     text-shadow: 0 1px 0 rgba(255,255,255,.25); transform: rotate(-1.5deg); }
+  #boardHead .plate { display: flex; justify-content: center; align-items: center; width: min(46%, 560px); height: 42px; border-radius: 12px;
+    background: linear-gradient(#ffffff, #f6f6f4 55%, #ecebe7);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.08), 0 2px 5px rgba(60,40,10,.35); }
+  #boardHead .plate span { color: #2b2b2b; text-shadow: none; }
   #boardHead .rv { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c3cad0 35%, #6c747b 75%, #4a5157);
     box-shadow: 0 1px 2px rgba(0,0,0,.45); }
-  #noteTray { background-color: #c9a46e !important;
-    background-image: repeating-linear-gradient(90deg, rgba(110,70,25,.07) 0 3px, transparent 3px 9px), linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.08));
-    border: 0 !important; box-shadow: 0 0 0 4px #8f979e, 0 0 0 5px #5c636a, inset 0 0 0 1px rgba(255,255,255,.3), 0 16px 30px -10px rgba(0,0,0,.35) !important; }
-  #noteTray::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 46px; height: 6px; translate: -50% 0; border-radius: 4px;
-    background: linear-gradient(#f2f4f6, #9aa3ab 50%, #5f676e); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-  #noteTray .hint { color: #4a3318 !important; }
+  #noteTray { width: min(600px, 100vw); }   /* same white half oval as the pen tray at the bottom */
+  #noteTray::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: #d6d6d6; }
   #trayWrap { height: 30px !important; clip-path: inset(0 -10px -400px -10px) !important; }
   #trayWrap:not(:hover):not(.open) #noteTray { transform: translate(-50%, calc(-100% + 26px)); }
   #trayWrap.away #noteTray { transform: translate(-50%, calc(-100% + 26px)) !important; }
-  @media (max-width: 700px) { #boardHead { height: 46px; } #boardHead span { font-size: 30px; } }
+  @media (max-width: 700px) { #boardHead { height: 46px; } #boardHead span { font-size: 28px; } #boardHead .plate { width: 62%; height: 34px; border-radius: 10px; } }
   .ghostnote { position: fixed !important; pointer-events: none; z-index: 99999 !important; }
 
   /* Friends: who added a note (bottom-left), the "you're on a friend's board" bar, and the open-board tiles */
@@ -845,7 +849,7 @@
 
   /* Dark: flip the colors, then flip pictures and sticky notes back so they keep their real colors */
   html[data-look="dark"] { filter: invert(.9) hue-rotate(180deg); }
-  html[data-look="dark"] :is(img, video, .note, .flame, .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree, .gz-stand, .gz-date, .fo-field, .fo-pot, .fo-pack, .hm-tree svg, .sw, .av, #noteTray, #boardHead, .acc-look i, .g-logo) { filter: invert(1) hue-rotate(180deg); }
+  html[data-look="dark"] :is(img, video, .note, .flame, .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree, .gz-stand, .gz-date, .fo-field, .fo-pot, .fo-pack, .hm-tree svg, .sw, .av, #noteTray .pad, #boardHead, .acc-look i, .g-logo) { filter: invert(1) hue-rotate(180deg); }
 
   /* Earthy: warm paper, brown ink, leaf-green accents */
   html[data-look="earthy"] { --side: #ede3cf; --line: #dbcbae; --text: #3b2a1c; --mut: #8b7355; }
@@ -1358,8 +1362,8 @@
       <p class="label">Progress</p>
       <div class="sprog"><span>Today</span><b id="stToday">0%</b><i><em id="stBarT"></em></i></div>
       <div class="sprog"><span>Overall</span><b id="stOverall">0%</b><i><em id="stBarO"></em></i></div>
-      <div class="nums"><b id="stWeek">0</b> done this week · <b id="stTotal">0</b> total</div>
-      <ul class="log" id="log"></ul>
+      <button class="nums logtog" id="logTog" aria-expanded="false" title="Show what you finished"><span><b id="stWeek">0</b> done this week · <b id="stTotal">0</b> total</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <ul class="log" id="log" hidden></ul>
 
       <div class="foot"><span class="streakb" id="streakB"></span><button class="setb" id="setBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button id="exportBtn">Export</button><button id="importBtn">Import</button></div>
       <input type="file" id="importFile" accept="application/json" hidden>
@@ -1396,7 +1400,7 @@
       <div class="gz-date" id="gzDate"></div>
       <div class="zoom"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button></div>
     </div>
-    <div id="boardHead"><i class="rv"></i><span id="boardTitle">Board</span><i class="rv"></i></div>
+    <div id="boardHead"><i class="rv"></i><div class="plate"><span id="boardTitle">Board</span></div><i class="rv"></i></div>
     <div id="board"><div id="boardInner"></div></div>
     <div id="cal"></div>
     <div id="friends"></div>
@@ -4231,6 +4235,12 @@ $('undoBtn').onclick = undo;
 $('tidyBtn').onclick = () => { if (isHub()) return; layout(S.trees[S.current].root); setView(null); commit(); };
 $('fitBtn').onclick = () => { fit(); persist(); };
 $('setBtn').onclick = () => openTree(ACCOUNT);
+function setLogOpen(open) {                           // the finished list in the sidebar starts closed; the arrow opens it
+  $('log').hidden = !open; $('logTog').setAttribute('aria-expanded', open); $('logTog').classList.toggle('open', open);
+  try { localStorage.setItem('lt-logOpen', open ? '1' : ''); } catch {}
+}
+$('logTog').onclick = () => setLogOpen($('log').hidden);
+try { setLogOpen(localStorage.getItem('lt-logOpen') === '1'); } catch {}
 $('exportBtn').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
