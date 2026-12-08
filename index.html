@@ -419,6 +419,10 @@
     border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line); background: var(--head); }
   .cell { min-height: 118px; padding: 4px 7px 8px; border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line);
     cursor: pointer; overflow: hidden; transition: background .15s; }
+  .cell { position: relative; }
+  .cell.past::after { content: ""; position: absolute; inset: 8px; pointer-events: none; opacity: .15;
+    background: linear-gradient(to top right, transparent calc(50% - 1px), currentColor 50%, transparent calc(50% + 1px)),
+      linear-gradient(to top left, transparent calc(50% - 1px), currentColor 50%, transparent calc(50% + 1px)); }
   .cell:hover { background: var(--head); }
   .cell.sel { background: var(--sel); }
   .cell.out { background: var(--out); color: color-mix(in srgb, var(--muted) 55%, var(--paper)); }
@@ -3120,12 +3124,12 @@ function renderCal() {
   for (let i = 0; i < weeks * 7; i++) {
     const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
     const ong = ONG.filter(o => o.from <= k && k <= o.to).map(o => o.n);   // notes still going: on every day from their start
-    const notes = (byDay[k] || []).concat(ong), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
+    const notes = [], evs = EV[k] || [], evShow = evs.slice(0, 3), room = 3 - evShow.length;   // sticky notes stay off the month view: they show when you open the day
     const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
     const hidden = evs.length - evShow.length + Math.max(0, notes.length - room);
     const more = hidden > 0 ? `<div class="more">+${hidden} more</div>` : '';
     const openTxt = '';
-    html += `<div class="cell${inMonth ? '' : ' out'}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}">
+    html += `<div class="cell${inMonth ? '' : ' out'}${k < T ? ' past' : ''}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}">
       <span class="num">${date.getDate()}</span>${chips}${more}${openTxt}</div>`;
   }
   html += '</div>';
@@ -3140,7 +3144,7 @@ function renderCal() {
       : '<p class="cal-empty">Nothing finished this day. Finished sticky notes land here.</p>');
   } else html += '<p class="cal-empty">Click a day to see what you finished.</p>';
   if (monthGoals.length) html += `<h4>This month's goals</h4><div class="minis">${monthGoals.map(n => mini(n, isDone(n) ? '' : 'open')).join('')}</div>`;
-  html += `</div><svg class="inklayer" data-key="cal:${m}">${inkInner('cal:' + m)}</svg></div>`;
+  html += `</div></div>`;
   if (DAYVIEW) html += dayViewHTML(DAYVIEW, byDay, EV, ONG);
   $('cal').innerHTML = html;
 }
@@ -3961,10 +3965,10 @@ function inkInner(key) {
 function renderDock() {
   const dock = $('inkDock'), p = inkPrefs();
   if (p.tool === 'pin' && !isBoard()) p.tool = 'none';             // pins are for Board notes
-  $('inkWrap').style.display = isInk() ? 'block' : 'none';
+  $('inkWrap').style.display = isBoard() ? 'block' : 'none';
   dock.style.setProperty('--inkc', p.tool === 'none' || p.tool === 'pin' ? '#d6d6d6' : p.tool === 'eraser' ? '#999' : p.color);
-  document.body.classList.toggle('inking', isInk() && p.tool !== 'none' && p.tool !== 'pin');
-  document.body.classList.toggle('erasing', isInk() && p.tool === 'eraser');
+  document.body.classList.toggle('inking', isBoard() && p.tool !== 'none' && p.tool !== 'pin');
+  document.body.classList.toggle('erasing', isBoard() && p.tool === 'eraser');
   document.body.classList.toggle('pinning', isBoard() && p.tool === 'pin');
   document.body.style.setProperty('--toolcur', toolCursor(p.tool, p.color) || 'auto');
   const tools = [['none', 'Off'], ['pen', 'Pen'], ['pencil', 'Pencil'], ['sharpie', 'Sharpie'], ['highlighter', 'Highlighter'], ['eraser', 'Eraser'], ...(isBoard() ? [['pin', 'Pin']] : [])];
@@ -4886,7 +4890,7 @@ function renderFriendCal() {
       .concat(asked.slice(0, 1).map(r => `<div class="chip asked ${r.status}">${r.status === 'accepted' ? '✓ ' : r.status === 'declined' ? '✕ ' : '… '}${esc((r.data || {}).t || '')}</div>`)).join('');
     const more = sl.length > 2 && !sl.some(s => !s.s) ? `<div class="more">+${sl.length - 2} more</div>` : '';
     const free = !sl.length && k >= T && B && !B.err && !B.none ? '<div class="free">Free</div>' : '';
-    html += `<div class="cell${inMonth ? '' : ' out'}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}"><span class="num">${date.getDate()}</span>${chips}${more}${free}</div>`;
+    html += `<div class="cell${inMonth ? '' : ' out'}${k < T ? ' past' : ''}${k === T ? ' today' : ''}${k === S.calSel ? ' sel' : ''}" data-day="${k}"><span class="num">${date.getDate()}</span>${chips}${more}${free}</div>`;
   }
   html += '</div></div>';
   if (DAYVIEW) html += friendDayHTML(DAYVIEW, byDay, mine);
