@@ -690,8 +690,9 @@
 
   /* Theme picker */
   #themePanel { position: fixed; display: none; width: 320px; padding: 14px; background: #fff; border: 1px solid var(--line);
-    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.14); z-index: 30; }
-  #themePanel.open { display: block; }
+    border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.22); z-index: 500; }   /* above the Board header and the trays */
+  #themePanel.open { display: block; animation: tpPop .22s cubic-bezier(.3,1.4,.5,1); transform-origin: top right; }
+  @keyframes tpPop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
   #themePanel p { margin: 0 0 10px; font-size: 12px; color: var(--mut); }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .tile { height: 58px; border-radius: 7px; border: 2px solid transparent; outline: 1px solid #ddd; position: relative; overflow: hidden;
