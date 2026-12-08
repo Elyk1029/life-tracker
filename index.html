@@ -255,7 +255,8 @@
     background-image:
       linear-gradient(#cfdff0 1px, transparent 1px), linear-gradient(90deg, #cfdff0 1px, transparent 1px),
       linear-gradient(#ebf2f9 1px, transparent 1px), linear-gradient(90deg, #ebf2f9 1px, transparent 1px);
-    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; background-attachment: local; }
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; background-attachment: local;
+    background-position: var(--gx, 0px) 0; }   /* --gx puts a bold grid line down the middle of the Board */
   #boardInner { position: relative; min-width: 100%; min-height: 100%; }
   /* Handwriting: Caveat (online), then handwriting fonts already on the computer */
   .note, .mini { font-family: "Caveat", "Patrick Hand", "Segoe Print", "Ink Free", "Bradley Hand", cursive;
@@ -1956,7 +1957,7 @@ function renderChrome() {
     : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : id === FOREST ? (forestWateredToday() ? `${fst().trees.length} 🌳` : '💧 water')
     : id === ACCOUNT ? (F.me ? '@' + esc(F.me.username) : '')
     : pct(treeStats(id)) + '%';
-  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, HUB, ...Object.keys(S.trees)];   // Account lives behind the gear at the bottom
+  const ids = [HOME, BOARD, CAL, FRIENDS, FOREST, HUB, ...Object.keys(S.trees)];   // Account lives behind the gear at the bottom
   $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
@@ -2124,8 +2125,8 @@ function renderHome() {
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div></section>` : ''}
     ${cal || evs ? `<section class="hm-sec"><h3>Coming up</h3>${cal}${evs}</section>` : ''}
     <section class="hm-sec"><h3>Go to</h3><div class="hm-links">
-      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FOREST}">Forest</button>
-      <button data-home="${FRIENDS}">Friends</button><button data-home="${ACCOUNT}">Account</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div></section>
+      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FRIENDS}">Friends</button>
+      <button data-home="${FOREST}">Forest</button><button data-home="${ACCOUNT}">Account</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div></section>
   </div></div>`;
   hmFit(); requestAnimationFrame(hmFit); hmMoreFade();
 }
@@ -4235,6 +4236,8 @@ $('undoBtn').onclick = undo;
 $('tidyBtn').onclick = () => { if (isHub()) return; layout(S.trees[S.current].root); setView(null); commit(); };
 $('fitBtn').onclick = () => { fit(); persist(); };
 $('setBtn').onclick = () => openTree(ACCOUNT);
+{ const b = $('board'), fitGrid = () => { if (b.offsetWidth) b.style.setProperty('--gx', Math.floor(b.offsetWidth / 2) + 'px'); };   // grid centers under the header and tray
+  if (window.ResizeObserver) new ResizeObserver(fitGrid).observe(b); addEventListener('resize', fitGrid); }
 function setLogOpen(open) {                           // the finished list in the sidebar starts closed; the arrow opens it
   $('log').hidden = !open; $('logTog').setAttribute('aria-expanded', open); $('logTog').classList.toggle('open', open);
   try { localStorage.setItem('lt-logOpen', open ? '1' : ''); } catch {}
