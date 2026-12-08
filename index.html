@@ -38,9 +38,20 @@
   .app.closed aside { width: 0; border-right: 0; }
   .side-in { width: 240px; padding: 18px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; }
   .label { font-size: 12px; color: var(--mut); margin: 0 0 8px; }
-  .tree-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; cursor: pointer; }
-  .tree-item:hover { background: #f0f0f0; }
-  .tree-item.cur { background: #ececec; font-weight: 600; }
+  /* sidebar pages as tiles: the one under the cursor lights up and pops out 20% wider */
+  #trees { position: relative; display: flex; flex-direction: column; gap: 4px; }
+  .tree-item { display: flex; align-items: center; gap: 8px; width: 82%; padding: 7px 10px; margin: 0 0 0 -8px; border-radius: 4px; cursor: pointer;
+    background: rgba(0,0,0,.028); border: 1px solid transparent; transform-origin: 0 50%;
+    transition: width .34s cubic-bezier(.3,1.55,.5,1), transform .38s cubic-bezier(.25,.9,.3,1), opacity .3s, background .18s, box-shadow .2s, border-color .2s; }
+  .tree-item.cur { background: #ececec; font-weight: 600; box-shadow: inset 3px 0 0 var(--text); }
+  @media (hover: hover) {
+    .tree-item:hover { width: 98.4%; background: #fff; border-color: rgba(0,0,0,.08); box-shadow: 0 5px 16px rgba(0,0,0,.12); animation: tilePop .34s cubic-bezier(.3,1.5,.5,1); }
+    .tree-item.cur:hover { background: #ececec; box-shadow: inset 3px 0 0 var(--text), 0 5px 16px rgba(0,0,0,.12); }
+  }
+  @media (hover: hover) { .tree-item.wfocus { background: #fff; border-color: rgba(0,0,0,.08); box-shadow: 0 5px 16px rgba(0,0,0,.12); }
+    html[data-look="earthy"] .tree-item.wfocus { background: #f8f0e0; border-color: #d9c6a3; } }
+  @keyframes tilePop { 0% { scale: 1; } 45% { scale: 1.045; } 100% { scale: 1; } }
+  @media (prefers-reduced-motion: reduce) { .tree-item { transition: none; } .tree-item:hover { animation: none; } }
   .tree-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tree-item .pct { font-size: 12px; color: var(--mut); font-weight: 400; }
   .tree-item .x { display: none; color: var(--mut); font-size: 12px; }
@@ -806,8 +817,10 @@
   html[data-look="earthy"] #home, html[data-look="earthy"] #account { background: #f5eee0; }
   html[data-look="earthy"] #friends { background-color: #f5eee0; }
   html[data-look="earthy"] .top { background: #efe5d1; border-color: #dbcbae; }
-  html[data-look="earthy"] .tree-item:hover { background: #e4d6bb; }
-  html[data-look="earthy"] .tree-item.cur { background: #d9e6c6; color: #2e4a20; }
+  html[data-look="earthy"] .tree-item { background: rgba(90,60,30,.05); }
+  html[data-look="earthy"] .tree-item:hover { background: #f8f0e0; border-color: #d9c6a3; box-shadow: 0 5px 16px rgba(90,60,30,.18); }
+  html[data-look="earthy"] .tree-item.cur { background: #d9e6c6; color: #2e4a20; box-shadow: inset 3px 0 0 #5d8a3c; }
+  html[data-look="earthy"] .tree-item.cur:hover { background: #d9e6c6; box-shadow: inset 3px 0 0 #5d8a3c, 0 5px 16px rgba(90,60,30,.18); }
   html[data-look="earthy"] .btn { background: #4f7a3a; color: #fff; }
   html[data-look="earthy"] .fr-card, html[data-look="earthy"] .acc-look.on { background: #fffaf0; border-color: #dbcbae; }
   html[data-look="earthy"] .acc-look.on { border-color: #4f7a3a; }
@@ -1152,7 +1165,9 @@
     .side-in { width: 260px; }
     .app:not(.closed)::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.25); z-index: 65; }
     #sideHandle { display: none; }
-    .tree-item { padding: 10px 8px; font-size: 16px; }
+    .tree-item { padding: 10px 10px; font-size: 16px; width: 100%; margin: 0; -webkit-tap-highlight-color: transparent; transition: background .12s, box-shadow .12s, transform .2s cubic-bezier(.3,1.5,.5,1); }
+    .tree-item:active { background: #fff; border-color: rgba(0,0,0,.08); box-shadow: 0 4px 14px rgba(0,0,0,.14); scale: 1.03; }   /* tapped: lights up */
+    html[data-look="earthy"] .tree-item:active { background: #f8f0e0; border-color: #d9c6a3; }
     .tree-item .x { display: inline; padding: 4px; }
     /* top bar */
     .top { gap: 8px; padding: 0 10px; height: 50px; }
@@ -1339,7 +1354,7 @@ if (window.opener && window.opener !== window && /(^|[#&?])(code|error)=[^&]*.*s
   document.documentElement.innerHTML = '';                      // Microsoft reads the answer from this window and closes it
   throw new Error('sign-in window');
 }
-const APP_VERSION = '2026-12-08b';                  // bump on every upload: open copies reload themselves
+const APP_VERSION = '2026-12-08f';                  // bump on every upload: open copies reload themselves
 const KEY = 'lifeTracker.v1', UIKEY = 'lifeTracker.sidebar';
 const HUB = 'hub';                                   // id of the calendar tree (My Life)
 const SCALES = ['year', 'month', 'day'];             // mouse wheel steps, zoomed out → zoomed in
@@ -1857,6 +1872,7 @@ function renderChrome() {
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
 
+  wheelList(WHEELC);
   const now = Date.now(), DAY = 864e5;
   $('stWeek').textContent = S.log.filter(e => now - e.at < 7 * DAY).length;
   $('stTotal').textContent = S.log.length;
@@ -2046,6 +2062,38 @@ function fst() {                                     // your forest: { cur: grow
   const f = S.forest; f.trees = f.trees || []; f.log = f.log || []; return f;
 }
 const forestWateredToday = () => { const c = fst().cur; return !!(c && c.last === dateKey()); };
+// ---------- Sidebar scroll wheel: hover the list and scroll to move the highlight one tile per notch ----------
+// It starts on the middle of the list; mouse off the list and the highlight goes away.
+var WHEELC = null;                                     // where the wheel's center is (px down the list), null = straight
+function wheelList(cy) {
+  const box = $('trees'), items = [...box.children]; if (!items.length) return;
+  if (cy == null) { items.forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('wfocus'); }); return; }
+  let best = null, bd = 1e9;
+  items.forEach(el => {
+    const d = el.offsetTop + el.offsetHeight / 2 - cy;
+    if (Math.abs(d) < bd) { bd = Math.abs(d); best = el; }
+  });
+  items.forEach(el => el.classList.toggle('wfocus', el === best));
+}
+{ const box = $('trees'); let acc = 0;
+  const ends = () => { const it = [...box.children]; if (!it.length) return [0, 0];
+    const f = it[0], l = it[it.length - 1]; return [f.offsetTop + f.offsetHeight / 2, l.offsetTop + l.offsetHeight / 2]; };
+  box.addEventListener('mouseenter', e => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const [a, b] = ends(); WHEELC = (a + b) / 2; wheelList(WHEELC);
+  });
+  box.addEventListener('wheel', e => {                 // the scroll wheel turns the list
+    if (WHEELC == null) return;
+    e.preventDefault();
+    acc += e.deltaY * (e.deltaMode === 1 ? 16 : 1);       // one notch (or a short swipe) = one tile
+    if (Math.abs(acc) < 50) return;
+    const step = Math.sign(acc); acc = 0;
+    const it = [...box.children], cs = it.map(el => el.offsetTop + el.offsetHeight / 2);
+    let i = 0; cs.forEach((c, j) => { if (Math.abs(c - WHEELC) < Math.abs(cs[i] - WHEELC)) i = j; });
+    i = Math.max(0, Math.min(cs.length - 1, i + step)); WHEELC = cs[i]; wheelList(WHEELC);
+  }, { passive: false });
+  box.addEventListener('mouseleave', () => { WHEELC = null; wheelList(null); });
+}
 // ---------- Daily streak: days in a row you checked off at least one goal ----------
 function streakInfo() {
   const days = new Set(S.log.map(e => new Date(e.at).toDateString()));
@@ -3780,7 +3828,7 @@ if (PHONE.matches) $('app').classList.add('closed');
 // phones: tap the dimmed page to close the sidebar; picking something closes it too
 $('app').addEventListener('click', e => { if (PHONE.matches && e.target === $('app')) $('app').classList.add('closed'); });
 document.querySelector('aside').addEventListener('click', e => {
-  if (PHONE.matches && e.target.closest('.tree-item') && !e.target.closest('.x')) setTimeout(() => $('app').classList.add('closed'), 120);
+  if (PHONE.matches && e.target.closest('.tree-item') && !e.target.closest('.x')) setTimeout(() => $('app').classList.add('closed'), 240);   // long enough to see the tap light up
 });
 // touch screens have no hover: a tap on the edge opens the sticky-note pad / writing tools, a tap elsewhere closes them
 document.addEventListener('pointerdown', e => {
