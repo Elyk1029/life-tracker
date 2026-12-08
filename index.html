@@ -300,6 +300,16 @@
   .ntitle[contenteditable="true"] { cursor: text; user-select: text; border-bottom: 1px solid rgba(0,0,0,.4); }
   .dates { display: flex; justify-content: space-between; gap: 8px; margin: -4px 16px 6px 0; font-size: 11px; color: rgba(0,0,0,.5); }
   .due { font-size: 11px; color: rgba(0,0,0,.6); text-decoration: underline dotted; text-underline-offset: 2px; }
+  .dates .dr { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 2px; }
+  .rptb { font: inherit; font-size: 11px; color: rgba(0,0,0,.5); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+  .chip.rptc { opacity: .6; outline: 1px dashed rgba(0,0,0,.3); outline-offset: -1px; }
+  .rptb:hover { color: rgba(0,0,0,.8); }
+  .rptb.on { color: #2f7d4f; font-weight: 600; }
+  .rptm { position: absolute; top: 30px; left: 50%; translate: -50% 0; z-index: 6; display: flex; gap: 3px; padding: 4px;
+    background: #fff; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06); }
+  .rptm button { font: inherit; font-size: 12px; padding: 4px 9px; border: 0; border-radius: 7px; background: none; color: #444; cursor: pointer; }
+  .rptm button:hover { background: rgba(0,0,0,.06); }
+  .rptm button.on { background: #2f7d4f; color: #fff; }
   .due:hover { color: #000; }
   .due.late { color: #c0392b; font-weight: 600; }
   .items { margin-top: 8px; }
@@ -2008,6 +2018,36 @@ function syncDone() {                      // remember the day each daily goal w
       if (!d && n.doneAt) delete n.doneAt;
     });
   });
+  if (!VIEW) rollRepeats();
+}
+// Repeating notes: when a new day / week / month starts, the old note is retired (it stays on the Calendar)
+// and a fresh copy with every box unchecked takes its place on the Board
+const RPT = { d: 'Daily', w: 'Weekly', m: 'Monthly' };
+const dayGap = (a, b) => Math.round((keyDate(b) - keyDate(a)) / 864e5);
+function rptStep(n, k) {
+  if (n.rpt === 'd') return addDays(k, 1);
+  if (n.rpt === 'w') return addDays(k, 7);
+  const want = +(n.rptA || k).slice(8, 10), d = keyDate(k); d.setDate(1); d.setMonth(d.getMonth() + 1);
+  d.setDate(Math.min(want, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return dateKey(d);
+}
+function freshCopy(n) {
+  const c = JSON.parse(JSON.stringify(n));
+  const walk = x => { x.id = uid(); x.done = false; delete x.doneAt; delete x.rptTo; delete x.off; (x.children || []).forEach(walk); };
+  walk(c); return c;
+}
+function rollRepeats() {
+  const T = dateKey();
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].slice().forEach(n => {
+    if (!RPT[n.rpt] || n.rptTo) return;
+    const from = n.start || k, first = rptStep(n, from);
+    if (first > T) return;
+    let next = first; while (rptStep(n, next) <= T) next = rptStep(n, next);
+    n.rptTo = addDays(first, -1);
+    const c = freshCopy(n); c.start = next; c.rptA = n.rptA || from;
+    if (n.due) c.due = addDays(next, Math.max(0, dayGap(from, n.due)));
+    (S.goals[next] = S.goals[next] || []).push(c);
+  }));
 }
 // Notes friends send you live in the Board's "Social" section; yours stay in "Mine"
 const myId = () => AUTHOR || localStorage.getItem('lifeTracker.account');
@@ -2019,7 +2059,7 @@ function boardNotes(all) {
   Object.keys(S.goals).filter(k => k.length === 10 && k <= T).sort().forEach(k => {
     S.goals[k].forEach(n => {
       const done = isDone(n);
-      if ((!done || (n.doneAt === T && !n.off)) && (all || shownHere(n))) out.push({ n, key: k, arr: S.goals[k], done });
+      if (!n.rptTo && (!done || (n.doneAt === T && !n.off)) && (all || shownHere(n))) out.push({ n, key: k, arr: S.goals[k], done });
     });
   });
   return out;
@@ -2059,7 +2099,9 @@ function renderBoard() {
         <button data-act="nclear" data-id="${n.id}">Clear drawing</button><button class="fin" data-act="ndone" data-id="${n.id}">Done</button></div>` : '';
     html += `<div class="note${done ? ' done' : ''}${n.pin ? ' pinned' : ''}${ed ? ' editing' : ''}${PALN === n.id ? ' pal' : ''}" data-id="${n.id}" title="${ed ? '' : 'Click to write or draw · drag to move'}" style="left:${n.bx}px;top:${n.by}px;z-index:${n.bz || 1};--tilt:${tilt(n.id)}deg;${noteBg(n)}${inkFit(n)}">
       <div class="dates"><span>Start ${shortDate(n.start || key)}</span>
-        <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></div>
+        <span class="dr">${VIEW ? '' : `<button class="rptb${n.rpt ? ' on' : ''}" data-act="rpt" data-id="${n.id}" title="Repeat this note">↻ ${RPT[n.rpt] || 'Repeat'}</button>`}
+        ${RPTN === n.id ? `<div class="rptm">${[['', 'Off'], ['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([v, l]) => `<button data-act="rptset" data-id="${n.id}" data-v="${v}" class="${(n.rpt || '') === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
+        <button class="due${late ? ' late' : ''}" data-act="due" data-id="${n.id}">${end}</button></span></div>
       ${canRemove(n) ? `<button class="nx" data-act="ndel" data-id="${n.id}" title="Delete note">×</button>` : ''}
       ${n.pin ? `<button class="npin${PINJUST === n.id ? ' just' : ''}" data-id="${n.id}" title="Pinned. Drag the pin to the trash to unpin" aria-label="Pinned">${pinTopSvg(n.pinc)}</button>` : ''}
       <div class="ntitle">${esc(n.title)}</div>
@@ -2086,13 +2128,20 @@ function renderBoard() {
 const board = $('board');
 
 // ---------- Home: today's daily goals as a ring split into one slice per goal ----------
+const GOAL_CATS = [['day', 'Today’s goal', 'Today’s goals'], ['week', 'Weekly goal', 'Weekly goals'], ['month', 'Monthly goal', 'Monthly goals'], ['year', 'Yearly goal', 'Yearly goals']];
+function goalCat(n, key) {                            // how long the note runs, start to target: a week or less is a daily goal
+  if (!n.due) return 'day';
+  const days = Math.round((keyDate(n.due) - keyDate(n.start || key)) / 864e5) + 1;
+  return days <= 7 ? 'day' : days <= 31 ? 'week' : days <= 366 ? 'month' : 'year';
+}
 function dailyProgress() {
-  const goals = boardNotes(true).filter(x => !isSocial(x.n)).map(({ n, done }) => {
+  const all = boardNotes(true).filter(x => !isSocial(x.n)).map(({ n, done, key }) => {
     const s = stats(V(n, null), new Set());
-    return { n, done, part: done ? 1 : s.t ? s.d / s.t : 0, d: s.d, t: s.t };
+    return { n, done, cat: goalCat(n, key), part: done ? 1 : s.t ? s.d / s.t : 0, d: s.d, t: s.t };
   });
+  const goals = all.filter(g => g.cat === 'day'), longer = all.filter(g => g.cat !== 'day');
   const sum = goals.reduce((a, g) => a + g.part, 0);
-  return { goals, done: goals.filter(g => g.done).length, pct: goals.length ? Math.round(sum / goals.length * 100) : 0 };
+  return { goals, longer, done: goals.filter(g => g.done).length, pct: goals.length ? Math.round(sum / goals.length * 100) : 0 };
 }
 function ringSVG(goals) {
   const C = 110, R = 86, gap = goals.length > 1 ? 5 : 0;
@@ -2101,11 +2150,8 @@ function ringSVG(goals) {
     ? `M${pt(0)} A${R} ${R} 0 1 1 ${pt(180)} A${R} ${R} 0 1 1 ${pt(359.99)}`
     : `M${pt(a0)} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${pt(a1)}`;
   if (!goals.length) return `<svg viewBox="0 0 220 220" class="ring"><path d="${arc(0, 360)}" class="rest"/></svg>`;
-  const each = 360 / goals.length;
-  return `<svg viewBox="0 0 220 220" class="ring">${goals.map((g, i) => {
-    const a0 = i * each + gap / 2, a1 = (i + 1) * each - gap / 2, fill = a0 + (a1 - a0) * g.part;
-    return `<path d="${arc(a0, a1)}" class="rest"/>${g.part > 0 ? `<path d="${arc(a0, Math.max(fill, a0 + 0.5))}" class="got${g.done ? ' full' : ''}" style="--d:${i * 70}ms"/>` : ''}`;
-  }).join('')}</svg>`;
+  const frac = Math.min(1, goals.reduce((s, g) => s + (g.part || 0), 0) / goals.length), all = goals.every(g => g.done);
+  return `<svg viewBox="0 0 220 220" class="ring"><path d="${arc(0, 360)}" class="rest"/>${frac > 0 ? `<path d="${arc(0, Math.max(frac * 360, 0.5))}" class="got${all ? ' full' : ''}"/>` : ''}</svg>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Good evening' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function renderHome() {
@@ -2123,11 +2169,12 @@ function renderHome() {
   const n = p.goals.length, wc = fst().cur, needWater = !!wc && !forestWateredToday();
   HM_TICK = [];                                       // the rotating line under the streak: today's goals, then what's coming up
   if (needWater) HM_TICK.push({ k: 'Today’s goal', t: '💧 Water your ' + esc((SEEDS[wc.kind] || SEEDS.oak).name), a: 'water' });
-  p.goals.forEach(g => HM_TICK.push({ k: 'Today’s goal', t: esc(g.n.title), c: g.done ? '✓' : g.t > 1 ? g.d + '/' + g.t : '', done: g.done, a: 'note', id: g.n.id }));
+  GOAL_CATS.forEach(([c, one]) => (c === 'day' ? p.goals : p.longer.filter(g => g.cat === c)).forEach(g =>
+    HM_TICK.push({ k: one, t: esc(g.n.title), c: g.done ? '✓' : g.t > 1 ? g.d + '/' + g.t : '', done: g.done, a: 'note', id: g.n.id })));
   { const T = dateKey(), up = evOn(T, addDays(T, 6));
     Object.keys(up).sort().forEach(k => up[k].forEach(e => HM_TICK.push({ k: 'Coming up', t: (e.b ? '🎂 ' : '') + esc(e.t),
       c: (k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })) + (!e.b && e.tm ? ' ' + e.tm : ''), a: CAL }))); }
-  HM_TICK = HM_TICK.slice(0, 12);
+  HM_TICK = HM_TICK.slice(0, 20);
   const waterRow = needWater ? `<button class="hm-goal hm-water" data-home="water"><i>💧</i><span class="t">Water your ${esc((SEEDS[wc.kind] || SEEDS.oak).name)}</span><span class="c">${wc.days ? `Day ${wc.days}/${GROW_DAYS}` : 'New'}</span></button>` : '';
   $('home').innerHTML = `<div class="home"><div class="hm-hero">
     <p class="hm-hi">${hi}${who}</p>
@@ -2144,6 +2191,9 @@ function renderHome() {
     ${n || needWater ? `<section class="hm-sec"><h3>Today’s goals</h3><div class="hm-list">${waterRow}${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div></section>` : ''}
+    ${GOAL_CATS.slice(1).map(([c, , many]) => { const gs = p.longer.filter(g => g.cat === c); return gs.length ? `<section class="hm-sec"><h3>${many}</h3><div class="hm-list">${gs.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
+        <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
+        <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : g.n.due ? 'by ' + shortDate(g.n.due) : ''}</span></button>`).join('')}</div></section>` : ''; }).join('')}
     ${cal || evs ? `<section class="hm-sec"><h3>Coming up</h3>${cal}${evs}</section>` : ''}
   </div></div>`;
   hmFit(); requestAnimationFrame(hmFit); hmMoreFade(); hmTickStart();
@@ -2695,7 +2745,8 @@ function toggleNode(n) {
   else S.log = S.log.filter(x => x.id !== n.id);
   commit();
 }
-var PALN = null;                                    // the note whose colour picker is open (opened with its pencil)
+var RPTN = null;                                    // the note whose repeat menu is open
+var PALN = null;                                 // the note whose colour picker is open (opened with its pencil)
 board.addEventListener('click', e => {
   if (inkPrefs().tool === 'pin' && isBoard()) return;   // with the Pin tool, taps pin notes instead
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -2712,6 +2763,8 @@ board.addEventListener('click', e => {
       if (!canRemove(rec.n)) return;
       rec.arr.splice(rec.arr.indexOf(rec.n), 1); commit(); break;
     case 'due': pickDue(rec.n, el); break;
+    case 'rpt': RPTN = RPTN === rec.n.id ? null : rec.n.id; commit(); break;
+    case 'rptset': rec.n.rpt = el.dataset.v || null; if (rec.n.rpt) rec.n.rptA = rec.n.start; else delete rec.n.rptA; RPTN = null; commit(); break;
     case 'sticky': rec.n.sticky = S.lastSticky = el.dataset.c; PALN = null; commit(); break;
     case 'npen': PALN = PALN === rec.n.id ? null : rec.n.id; commit(); break;
     case 'nmode': EDMODE = el.dataset.m; commit(); if (EDMODE === 'type') focusNoteText(rec.n.id); break;
@@ -3026,7 +3079,7 @@ function ongoingNotes() {
   const T = dateKey(), out = [];
   Object.keys(S.goals).filter(k => k.length === 10).forEach(k => (S.goals[k] || []).forEach(n => {
     if (isDone(n)) return;
-    const from = n.start || k, to = n.due && n.due > T ? n.due : T;
+    const from = n.start || k, to = n.rptTo || (n.due && n.due > T ? n.due : T);
     if (from <= to) out.push({ n, from, to });
   }));
   return out;
@@ -3039,7 +3092,7 @@ function renderCal() {
   const done = [], open = [];
   Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {
     if (isDone(n)) { if ((n.doneAt || k).slice(0, 7) === m) done.push({ n, day: n.doneAt || k }); }
-    else if (k.slice(0, 7) === m) open.push(n);
+    else if (k.slice(0, 7) === m && !n.rptTo) open.push(n);
   }));
   const items = done.reduce((a, x) => a + x.n.children.length, 0);
   const monthGoals = S.goals[m] || [];
@@ -3048,7 +3101,7 @@ function renderCal() {
   const byDay = {}, openByDay = {};
   done.forEach(x => (byDay[x.day] = byDay[x.day] || []).push(x.n));
   Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {
-    if (!isDone(n)) openByDay[k] = (openByDay[k] || 0) + 1;
+    if (!isDone(n) && !n.rptTo) openByDay[k] = (openByDay[k] || 0) + 1;
   }));
 
   let html = `<div class="calpage">${VIEW ? '' : whoBar()}<div class="calhead"><button data-cal="-1" title="Previous month">‹</button>
@@ -3063,13 +3116,17 @@ function renderCal() {
   const startDow = new Date(y, mo - 1, 1).getDay(), daysIn = new Date(y, mo, 0).getDate();
   const weeks = Math.ceil((startDow + daysIn) / 7);
   const EV = evOn(dateKey(new Date(y, mo - 1, 1 - startDow)), dateKey(new Date(y, mo - 1, weeks * 7 - startDow)));
-  const ONG = ongoingNotes();
+  const ONG = ongoingNotes(), gridEnd = dateKey(new Date(y, mo - 1, weeks * 7 - startDow)), RUP = {};
+  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {   // repeating notes: the copies still to come, shown ahead of time
+    if (!RPT[n.rpt] || n.rptTo || isSocial(n)) return;
+    for (let d = rptStep(n, n.start || k), g = 0; d <= gridEnd && g < 800; d = rptStep(n, d), g++) if (d > T) (RUP[d] = RUP[d] || []).push({ ...n, _rpt: 1 });
+  }));
   html += '<div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('');
   for (let i = 0; i < weeks * 7; i++) {
     const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
     const ong = ONG.filter(o => o.from <= k && k <= o.to).map(o => o.n);   // notes still going: on every day from their start
-    const notes = (byDay[k] || []).concat(ong), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
-    const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
+    const notes = (byDay[k] || []).concat(ong, RUP[k] || []), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
+    const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${n._rpt ? ' ongoing ahead rptc' : isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg"${n._rpt ? ' title="Repeats: a fresh copy lands on your Board this day"' : ''}>${n._rpt ? '↻ ' : ''}${esc(n.title)}</div>`).join('');
     const hidden = evs.length - evShow.length + Math.max(0, notes.length - room);
     const more = hidden > 0 ? `<div class="more">+${hidden} more</div>` : '';
     const openTxt = '';
@@ -3355,7 +3412,7 @@ function gToEv(e, c) {
 const hexId = s => 'lt' + [...s].map(ch => ch.charCodeAt(0).toString(16).padStart(2, '0')).join('');   // a Google event id made from the note's id
 function noteEventBody(n, k) {
   const T = dateKey(), done = isDone(n), from = n.start || k;
-  let to = done ? (n.doneAt || from) : (n.due && n.due > T ? n.due : T); if (to < from) to = from;
+  let to = done ? (n.doneAt || from) : n.rptTo || (n.due && n.due > T ? n.due : T); if (to < from) to = from;
   const lines = (n.children || []).map(c => `${isDone(c) ? '☑' : '☐'} ${c.title}`);
   if (n.text) lines.push('', n.text);
   return { summary: (done ? '✓ ' : '') + n.title, description: lines.join('\n'), start: { date: from }, end: { date: addDays(to, 1) },
