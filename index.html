@@ -76,7 +76,15 @@
   .flame.risk { opacity: .5; animation: none; }
   @keyframes flick { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.05, .96) rotate(-2deg); } }
   @media (prefers-reduced-motion: reduce) { .flame.lit { animation: none; } }
-  .streakb { display: inline-flex; align-items: center; gap: 3px; margin-right: auto; font-size: 15px; font-weight: 800; color: var(--text); cursor: default; }
+  .setb { margin-right: auto; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mut); cursor: pointer; transition: color .15s, background .15s, rotate .4s; }
+  .setb svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .setb:hover { color: var(--text); background: rgba(0,0,0,.06); rotate: 60deg; }
+  .setb.on { color: var(--text); background: rgba(0,0,0,.08); }
+  .sprog { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 3px 8px; font-size: 13px; color: var(--mut); margin-bottom: 8px; }
+  .sprog b { color: var(--text); font-size: 13px; }
+  .sprog i { grid-column: 1 / -1; height: 5px; border-radius: 9px; background: rgba(0,0,0,.08); overflow: hidden; }
+  .sprog em { display: block; height: 100%; width: 0; border-radius: inherit; background: #6cc08b; transition: width .5s; }
+  .streakb { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; font-weight: 800; color: var(--text); cursor: default; }
   .streakb svg { width: 18px; height: 22px; }
   .hm-streak { display: flex; align-items: center; gap: 16px; width: min(420px, 100%); margin: 14px auto 0; padding: 14px 18px; text-align: left;
     background: #fff; border: 1px solid var(--line); border-radius: 16px; }
@@ -527,6 +535,31 @@
     transition: transform .15s ease; }
   #noteTray .pad:hover { transform: translateY(-3px) rotate(-4deg); }
   #noteTray .hint { position: absolute; left: 0; right: 0; bottom: 30px; text-align: center; font-size: 12px; color: var(--mut); pointer-events: none; }
+  /* Board header: a strip of cardboard with a metal rim; the note tray hangs from it */
+  #boardHead { --card: #c9a46e; display: none; position: relative; z-index: 41; flex: none; height: 58px; align-items: center; justify-content: space-between; padding: 0 14px;
+    background-color: var(--card);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(110,70,25,.07) 0 3px, transparent 3px 9px),
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,.12), transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(90,55,20,.12), transparent 45%),
+      linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.06));
+    border-bottom: 5px solid transparent;
+    border-image: linear-gradient(#f4f6f8, #b8c0c7 30%, #6c747b 55%, #a9b1b8 80%, #e3e7ea) 1;
+    box-shadow: 0 4px 8px -2px rgba(0,0,0,.25); }
+  #boardHead span { font-family: "Caveat", "Patrick Hand", "Segoe Print", "Ink Free", cursive; font-size: 38px; font-weight: 700; color: #3a2614; letter-spacing: .5px;
+    text-shadow: 0 1px 0 rgba(255,255,255,.25); transform: rotate(-1.5deg); }
+  #boardHead .rv { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #c3cad0 35%, #6c747b 75%, #4a5157);
+    box-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  #noteTray { background-color: #c9a46e !important;
+    background-image: repeating-linear-gradient(90deg, rgba(110,70,25,.07) 0 3px, transparent 3px 9px), linear-gradient(rgba(255,255,255,.08), rgba(0,0,0,.08));
+    border: 0 !important; box-shadow: 0 0 0 4px #8f979e, 0 0 0 5px #5c636a, inset 0 0 0 1px rgba(255,255,255,.3), 0 16px 30px -10px rgba(0,0,0,.35) !important; }
+  #noteTray::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 46px; height: 6px; translate: -50% 0; border-radius: 4px;
+    background: linear-gradient(#f2f4f6, #9aa3ab 50%, #5f676e); box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  #noteTray .hint { color: #4a3318 !important; }
+  #trayWrap { height: 30px !important; clip-path: inset(0 -10px -400px -10px) !important; }
+  #trayWrap:not(:hover):not(.open) #noteTray { transform: translate(-50%, calc(-100% + 26px)); }
+  #trayWrap.away #noteTray { transform: translate(-50%, calc(-100% + 26px)) !important; }
+  @media (max-width: 700px) { #boardHead { height: 46px; } #boardHead span { font-size: 30px; } }
   .ghostnote { position: fixed !important; pointer-events: none; z-index: 99999 !important; }
 
   /* Friends: who added a note (bottom-left), the "you're on a friend's board" bar, and the open-board tiles */
@@ -812,7 +845,7 @@
 
   /* Dark: flip the colors, then flip pictures and sticky notes back so they keep their real colors */
   html[data-look="dark"] { filter: invert(.9) hue-rotate(180deg); }
-  html[data-look="dark"] :is(img, video, .note, .flame, .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree, .gz-stand, .gz-date, .fo-field, .fo-pot, .fo-pack, .hm-tree svg, .sw, .av, #noteTray .pad, .acc-look i, .g-logo) { filter: invert(1) hue-rotate(180deg); }
+  html[data-look="dark"] :is(img, video, .note, .flame, .gz-sky, .gz-soil, .gz-under, .gz-forest, .gz-tree, .gz-stand, .gz-date, .fo-field, .fo-pot, .fo-pack, .hm-tree svg, .sw, .av, #noteTray, #boardHead, .acc-look i, .g-logo) { filter: invert(1) hue-rotate(180deg); }
 
   /* Earthy: warm paper, brown ink, leaf-green accents */
   html[data-look="earthy"] { --side: #ede3cf; --line: #dbcbae; --text: #3b2a1c; --mut: #8b7355; }
@@ -1323,10 +1356,12 @@
       <button class="add-tree" id="newTreeBtn">+ New tree</button>
 
       <p class="label">Progress</p>
-      <div class="nums"><b id="stWeek">0</b> this week · <b id="stStreak">0</b> day streak · <b id="stTotal">0</b> total</div>
+      <div class="sprog"><span>Today</span><b id="stToday">0%</b><i><em id="stBarT"></em></i></div>
+      <div class="sprog"><span>Overall</span><b id="stOverall">0%</b><i><em id="stBarO"></em></i></div>
+      <div class="nums"><b id="stWeek">0</b> done this week · <b id="stTotal">0</b> total</div>
       <ul class="log" id="log"></ul>
 
-      <div class="foot"><span class="streakb" id="streakB"></span><button id="exportBtn">Export</button><button id="importBtn">Import</button></div>
+      <div class="foot"><span class="streakb" id="streakB"></span><button class="setb" id="setBtn" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button id="exportBtn">Export</button><button id="importBtn">Import</button></div>
       <input type="file" id="importFile" accept="application/json" hidden>
     </div>
   </aside>
@@ -1361,6 +1396,7 @@
       <div class="gz-date" id="gzDate"></div>
       <div class="zoom"><button id="zOut" title="Zoom out">−</button><button id="zIn" title="Zoom in">+</button></div>
     </div>
+    <div id="boardHead"><i class="rv"></i><span id="boardTitle">Board</span><i class="rv"></i></div>
     <div id="board"><div id="boardInner"></div></div>
     <div id="cal"></div>
     <div id="friends"></div>
@@ -1899,7 +1935,9 @@ function renderChrome() {
   $('overall').textContent = `${pct(treeStats(HUB))}% overall`;
   $('tidyBtn').style.display = isHub() || isPage() ? 'none' : '';
   $('fitBtn').style.display = isPage() ? 'none' : '';
+  $('undoBtn').style.display = isBoard() ? '' : 'none';   // undo only on the Board
   $('newNoteBtn').style.display = isBoard() ? '' : 'none';
+  $('boardHead').style.display = isBoard() ? 'flex' : 'none';
   $('trayWrap').style.display = isBoard() ? 'block' : 'none';
   if (isBoard()) $('trayWrap').style.top = $('board').offsetTop + 'px';
   $('themeBtn').style.display = isInk() ? '' : 'none';
@@ -1914,7 +1952,7 @@ function renderChrome() {
     : id === FRIENDS ? (F.reqIn.length ? `${F.reqIn.length} new` : '') : id === FOREST ? (forestWateredToday() ? `${fst().trees.length} 🌳` : '💧 water')
     : id === ACCOUNT ? (F.me ? '@' + esc(F.me.username) : '')
     : pct(treeStats(id)) + '%';
-  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, ACCOUNT, HUB, ...Object.keys(S.trees)];
+  const ids = [HOME, BOARD, CAL, FOREST, FRIENDS, HUB, ...Object.keys(S.trees)];   // Account lives behind the gear at the bottom
   $('trees').innerHTML = ids.map(id => `<div class="tree-item${id === S.current && !VIEW ? ' cur' : ''}" data-id="${id}">
       <span class="name">${esc(treeName(id))}</span><span class="pct">${side(id)}</span>
       ${S.trees[id] ? '<button class="x" title="Delete tree">✕</button>' : ''}</div>`).join('');
@@ -1924,9 +1962,12 @@ function renderChrome() {
   $('stWeek').textContent = S.log.filter(e => now - e.at < 7 * DAY).length;
   $('stTotal').textContent = S.log.length;
   const sk = streakInfo();
-  $('stStreak').textContent = sk.n;
-  $('streakB').innerHTML = `${flameSVG(sk.n > 0, sk.today ? '' : 'risk')}<b>${sk.n}</b>`;
-  $('streakB').title = sk.today ? `${sk.n} day streak. You checked off a goal today!` : sk.n ? `${sk.n} day streak. Check off a goal today to keep it` : 'Check off a goal today to start a streak';
+  const dp = dailyProgress(), op = pct(treeStats(HUB));
+  $('stToday').textContent = dp.pct + '%'; $('stOverall').textContent = op + '%';
+  $('stBarT').style.width = dp.pct + '%'; $('stBarO').style.width = op + '%';
+  $('streakB').innerHTML = `${flameSVG(sk.n > 0)}<b>${sk.n}</b>`;
+  $('streakB').title = `${sk.n} day streak. Open the app every day to keep it going`;
+  $('setBtn').classList.toggle('on', S.current === ACCOUNT && !VIEW);
   $('log').innerHTML = S.log.slice(-8).reverse().map(e =>
     `<li>${esc(e.title)}<small>${new Date(e.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></li>`).join('');
 }
@@ -2162,8 +2203,18 @@ function wheelList(cy) {
   box.addEventListener('mouseleave', () => { WHEELC = null; overTile = null; acc = 0; wheelList(null); });
 }
 // ---------- Daily streak: days in a row you checked off at least one goal ----------
+function markLogin() {                               // the streak counts the days you open the app (watering the tree is its own thing)
+  if (VIEW) return;
+  const k = new Date().toDateString();
+  if (!Array.isArray(S.logins)) S.logins = [...new Set(S.log.map(e => new Date(e.at).toDateString()))];   // keep the streak people already had
+  if (S.logins.includes(k)) return;
+  S.logins.push(k); if (S.logins.length > 400) S.logins = S.logins.slice(-400);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (typeof scheduleSync === 'function') try { scheduleSync(); } catch {}
+}
 function streakInfo() {
-  const days = new Set(S.log.map(e => new Date(e.at).toDateString()));
+  markLogin();
+  const days = new Set(S.logins || []);
   const d = new Date(), today = days.has(d.toDateString());
   if (!today) d.setDate(d.getDate() - 1);            // today isn't over yet: the streak is still alive until midnight
   let n = 0; while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
@@ -2179,7 +2230,7 @@ function flameSVG(lit, cls = '') {
 }
 function streakCard() {
   const s = streakInfo();
-  const tip = s.today ? 'Done for today' : s.n ? 'Check off a goal today to keep it' : 'Check off a goal to start one';
+  const tip = s.today ? 'You opened the app today. See you tomorrow!' : s.n ? 'Open the app tomorrow to keep it' : 'Open the app every day to grow it';
   return `<div class="hm-pill${s.today ? ' on' : ''}" title="${tip}">${flameSVG(s.n > 0, s.today ? '' : 'risk')}<b>${s.n}</b><span>day streak</span></div>`;
 }
 function forestStreak() {                            // days in a row you've watered
@@ -2324,7 +2375,7 @@ function forestHomeCard() {                          // the daily nudge on Home
     <span><b>${fst().trees.length ? 'Plant your next tree' : 'Grow your forest'}</b><em>Pick a seed packet and plant it</em></span><i class="go">🌱 Plant</i></button>`;
   const K = SEEDS[c.kind] || SEEDS.oak;
   return `<div class="hm-tree${done ? ' done' : ''}" data-home="${FOREST}" role="button" tabindex="0"><svg viewBox="${potBox(c.days)}">${treeSVG(c.kind, c.days, c.id)}</svg>
-    <span><b>${done ? `${esc(K.name)} watered ✓` : `Water your ${esc(K.name)}`}</b><em>${c.days ? `Day ${c.days} of ${GROW_DAYS}` : 'Just planted'}${forestStreak() > 1 ? ` · ${forestStreak()} day streak` : ''}</em></span>
+    <span><b>${done ? `${esc(K.name)} watered ✓` : `Water your ${esc(K.name)}`}</b><em>${c.days ? `Day ${c.days} of ${GROW_DAYS}` : 'Just planted'}${forestStreak() > 1 ? ` · watered ${forestStreak()} days in a row` : ''}</em></span>
     ${done ? '<i class="go ok">✓</i>' : '<button class="go" data-home="water">💧 Water</button>'}</div>`;
 }
 
@@ -4179,6 +4230,7 @@ $('linkOk').onclick = () => {
 $('undoBtn').onclick = undo;
 $('tidyBtn').onclick = () => { if (isHub()) return; layout(S.trees[S.current].root); setView(null); commit(); };
 $('fitBtn').onclick = () => { fit(); persist(); };
+$('setBtn').onclick = () => openTree(ACCOUNT);
 $('exportBtn').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
