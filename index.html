@@ -50,6 +50,9 @@
   }
   @media (hover: hover) { .tree-item.wfocus { background: rgba(0,0,0,.035); box-shadow: 0 4px 14px rgba(0,0,0,.16); } .tree-item.cur.wfocus { box-shadow: inset 3px 0 0 var(--text), 0 4px 14px rgba(0,0,0,.16); }
     html[data-look="earthy"] .tree-item.cur.wfocus { box-shadow: inset 3px 0 0 #5d8a3c, 0 4px 14px rgba(90,60,30,.22); } }
+  #trees.wheeling .tree-item:not(.wfocus):hover { background: transparent; box-shadow: none; }
+  #trees.wheeling .tree-item.cur:not(.wfocus):hover { background: #ececec; box-shadow: inset 3px 0 0 var(--text); }
+  html[data-look="earthy"] #trees.wheeling .tree-item.cur:not(.wfocus):hover { background: #d9e6c6; box-shadow: inset 3px 0 0 #5d8a3c; }
   @keyframes tilePop { 0% { scale: 1; } 45% { scale: 1.045; } 100% { scale: 1; } }
   @media (prefers-reduced-motion: reduce) { .tree-item { transition: none; } .tree-item:hover { animation: none; } }
   .tree-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -864,7 +867,13 @@
   .hm-mid b { font-size: 40px; }
   .hm-cap { margin-top: 14px; }
   .hm-cheer { margin-bottom: 22px; }
-  .hm-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; }
+  .hm-tiles { display: grid; grid-template-columns: 1fr; gap: 12px; text-align: left; }
+  .hm-pill { display: inline-flex; align-items: center; gap: 5px; margin: -10px auto 20px; padding: 5px 14px 5px 10px; border-radius: 99px; background: #fff; border: 1px solid var(--line); }
+  .hm-water > i { display: grid; place-items: center; background: #e3f0fb !important; font-style: normal; font-size: 11px; }
+  .hm-pill.on { border-color: #ffc58f; background: #fff6ea; }
+  .hm-pill svg { width: 18px; height: 22px; }
+  .hm-pill b { font-size: 17px; font-weight: 800; }
+  .hm-pill span { font-size: 13px; color: var(--mut); }
   .hm-tiles > * { width: auto !important; margin: 0 !important; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
     padding: 14px; border-radius: 14px; border: 1px solid var(--line); text-align: left; font: inherit; color: inherit; }
   .hm-tiles .hm-streak { background: #fff; }
@@ -875,11 +884,12 @@
   .hs-top span { font-size: 13px; color: var(--mut); margin-bottom: 3px; }
   .hm-streak p { margin: 0; font-size: 12.5px; color: var(--mut); line-height: 1.35; }
   .hm-tiles .hs-week { gap: 4px; margin-top: auto; width: 100%; justify-content: space-between; }
-  .hm-tiles > .hm-tree { flex-direction: column; align-items: flex-start; text-align: left; gap: 6px; padding: 14px; border-radius: 14px; }
+  .hm-tiles > .hm-tree { flex-direction: row; align-items: center; text-align: left; gap: 12px; padding: 12px 14px; border-radius: 14px; }
   .hm-tiles .hm-tree svg { width: 38px; height: 42px; }
   .hm-tiles .hm-tree span { flex: none; }
   .hm-tiles .hm-tree b { font-size: 14px; }
-  .hm-tiles .hm-tree .go { margin-top: auto; }
+  .hm-tiles .hm-tree span { flex: 1; }
+  .hm-tiles .hm-tree .go { margin-left: auto; }
   .hm-sec { margin-top: 24px; text-align: left; }
   .hm-sec h3 { margin: 0 0 8px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); }
   .hm-sec .hm-ev, .hm-sec .hm-g { width: auto; margin: 0 0 8px; }
@@ -2042,7 +2052,8 @@ function renderHome() {
     : (gOn() && (!gReady() || G.err === 'reconnect') ? `<div class="hm-g small">${gStatusHTML()}</div>` : '') + (oOn() && O.err === 'reconnect' ? `<div class="hm-g small">${oStatusHTML()}</div>` : '');
   const evs = (() => { const T = dateKey(), up = evOn(T, addDays(T, 6)), days = Object.keys(up).sort(); if (!days.length) return '';
     return `<div class="hm-ev">${days.flatMap(k => up[k].map(e => `<div class="${e.b ? 'bday' : ''}"><span>${k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })}${!e.b && e.tm ? ' ' + e.tm : ''}</span>${e.b ? '🎂 ' : ''}${esc(e.t)}</div>`)).slice(0, 6).join('')}</div>`; })();
-  const n = p.goals.length;
+  const n = p.goals.length, wc = fst().cur, needWater = !!wc && !forestWateredToday();
+  const waterRow = needWater ? `<button class="hm-goal hm-water" data-home="water"><i>💧</i><span class="t">Water your ${esc((SEEDS[wc.kind] || SEEDS.oak).name)}</span><span class="c">${wc.days ? `Day ${wc.days}/${GROW_DAYS}` : 'New'}</span></button>` : '';
   $('home').innerHTML = `<div class="home">
     <p class="hm-hi">${hi}${who}</p>
     <p class="hm-date">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -2050,8 +2061,9 @@ function renderHome() {
       <div class="hm-mid"><b>${p.pct}%</b><span>today</span></div></div>
     <p class="hm-cap">${n ? `${p.done} of ${n} daily goal${n === 1 ? '' : 's'} done` : 'Daily goals'}</p>
     <p class="hm-cheer">${cheer}</p>
-    <div class="hm-tiles">${streakCard()}${forestHomeCard()}</div>
-    ${n ? `<section class="hm-sec"><h3>Today’s goals</h3><div class="hm-list">${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
+    ${streakCard()}
+    ${needWater ? '' : `<div class="hm-tiles">${forestHomeCard()}</div>`}
+    ${n || needWater ? `<section class="hm-sec"><h3>Today’s goals</h3><div class="hm-list">${waterRow}${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div></section>` : ''}
     ${cal || evs ? `<section class="hm-sec"><h3>Coming up</h3>${cal}${evs}</section>` : ''}
@@ -2096,24 +2108,28 @@ const forestWateredToday = () => { const c = fst().cur; return !!(c && c.last ==
 var WHEELC = null;                                     // where the wheel's center is (px down the list), null = straight
 function wheelList(cy) {
   const box = $('trees'), items = [...box.children]; if (!items.length) return;
-  if (cy == null) { items.forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('wfocus'); }); return; }
+  if (cy == null) { items.forEach(el => { el.style.transform = ''; el.style.opacity = ''; el.classList.remove('wfocus'); }); box.classList.remove('wheeling'); return; }
   let best = null, bd = 1e9;
   items.forEach(el => {
     const d = el.offsetTop + el.offsetHeight / 2 - cy;
     if (Math.abs(d) < bd) { bd = Math.abs(d); best = el; }
   });
-  items.forEach(el => el.classList.toggle('wfocus', el === best));
+  items.forEach(el => el.classList.toggle('wfocus', el === best)); box.classList.add('wheeling');
 }
 { const box = $('trees'); let acc = 0;
   const ends = () => { const it = [...box.children]; if (!it.length) return [0, 0];
     const f = it[0], l = it[it.length - 1]; return [f.offsetTop + f.offsetHeight / 2, l.offsetTop + l.offsetHeight / 2]; };
-  box.addEventListener('mouseenter', e => {
-    if (e.pointerType && e.pointerType !== 'mouse') return;
-    const [a, b] = ends(); WHEELC = (a + b) / 2; wheelList(WHEELC);
+  let overTile = null;                                  // nothing lights up until you hover or scroll
+  box.addEventListener('mousemove', e => {             // moving onto another tile hands the highlight back to hover
+    const t = e.target.closest('.tree-item');
+    if (t !== overTile) { overTile = t; if (WHEELC != null) { WHEELC = null; wheelList(null); } }
   });
   box.addEventListener('wheel', e => {                 // the scroll wheel turns the list
-    if (WHEELC == null) return;
     e.preventDefault();
+    if (WHEELC == null) {                               // first notch starts from the tile under the mouse
+      const t = e.target.closest('.tree-item'), [a, b] = ends();
+      WHEELC = t ? t.offsetTop + t.offsetHeight / 2 : (a + b) / 2;
+    }
     acc += e.deltaY * (e.deltaMode === 1 ? 16 : 1);       // one notch (or a short swipe) = one tile
     if (Math.abs(acc) < 50) return;
     const step = Math.sign(acc); acc = 0;
@@ -2121,7 +2137,7 @@ function wheelList(cy) {
     let i = 0; cs.forEach((c, j) => { if (Math.abs(c - WHEELC) < Math.abs(cs[i] - WHEELC)) i = j; });
     i = Math.max(0, Math.min(cs.length - 1, i + step)); WHEELC = cs[i]; wheelList(WHEELC);
   }, { passive: false });
-  box.addEventListener('mouseleave', () => { WHEELC = null; wheelList(null); });
+  box.addEventListener('mouseleave', () => { WHEELC = null; overTile = null; acc = 0; wheelList(null); });
 }
 // ---------- Daily streak: days in a row you checked off at least one goal ----------
 function streakInfo() {
@@ -2141,12 +2157,8 @@ function flameSVG(lit, cls = '') {
 }
 function streakCard() {
   const s = streakInfo();
-  const msg = s.today ? 'Done for today. See you tomorrow!' : s.n ? 'Check off a goal today to keep it' : 'Check off a goal to start one';
-  return `<div class="hm-streak${s.today ? ' on' : ''}">
-    <div class="hs-top">${flameSVG(s.n > 0, s.today ? '' : 'risk')}<b>${s.n}</b><span>day streak</span></div>
-    <p>${msg}</p>
-    <div class="hs-week">${s.week.map(w => `<i class="${w.on ? 'on' : ''}${w.t ? ' t' : ''}">${flameSVG(w.on)}<em>${w.l}</em></i>`).join('')}</div>
-  </div>`;
+  const tip = s.today ? 'Done for today' : s.n ? 'Check off a goal today to keep it' : 'Check off a goal to start one';
+  return `<div class="hm-pill${s.today ? ' on' : ''}" title="${tip}">${flameSVG(s.n > 0, s.today ? '' : 'risk')}<b>${s.n}</b><span>day streak</span></div>`;
 }
 function forestStreak() {                            // days in a row you've watered
   const days = new Set(fst().log); let k = dateKey(), n = 0;
