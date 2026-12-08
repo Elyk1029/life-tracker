@@ -36,7 +36,7 @@
   .app.closed #sideHandle:active { transform: translate(4px, -50%) scale(.92); }
   .app.closed #sideHandle svg { transform: rotate(180deg); }
   .app.closed aside { width: 0; border-right: 0; }
-  .side-in { width: 240px; padding: 18px 16px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; }
+  .side-in { width: 240px; padding: 18px 16px; overflow-y: auto; overflow-x: hidden; flex: 1; display: flex; flex-direction: column; }
   .label { font-size: 12px; color: var(--mut); margin: 0 0 8px; }
   /* sidebar pages as tiles: the one under the cursor (or picked with the scroll wheel) gets a shadow */
   #trees { position: relative; display: flex; flex-direction: column; gap: 4px; }
@@ -76,7 +76,7 @@
   .flame.risk { opacity: .5; animation: none; }
   @keyframes flick { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.05, .96) rotate(-2deg); } }
   @media (prefers-reduced-motion: reduce) { .flame.lit { animation: none; } }
-  .logtog { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 4px 6px; margin-left: -6px; box-sizing: content-box; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
+  .logtog { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: calc(100% + 12px); padding: 4px 6px; margin: 0 -6px; box-sizing: border-box; border: 0; border-radius: 6px; background: none; font: inherit; text-align: left; cursor: pointer; }
   .logtog:hover { background: rgba(0,0,0,.05); }
   .logtog svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .2s; }
   .logtog.open svg { rotate: 180deg; }
@@ -917,6 +917,16 @@
   .hm-more:hover { color: var(--text); }
   .hm-more.gone { opacity: 0; pointer-events: none; }
   @keyframes hmBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+  .hm-tick { width: min(380px, 100%); margin: 18px auto 0; min-height: 66px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    transition: opacity .25s, transform .25s; }
+  .hm-tick.out { opacity: 0; transform: translateY(-8px); }
+  .hm-tick.in { opacity: 0; transform: translateY(8px); transition: none; }
+  .hm-tick small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+  .ht-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 14.5px; color: var(--text); cursor: pointer; text-align: left; }
+  .ht-item:hover { box-shadow: 0 4px 14px rgba(0,0,0,.1); }
+  .ht-item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ht-item .c { flex: none; font-size: 12.5px; color: var(--mut); }
+  .ht-item.done .t { text-decoration: line-through; color: var(--mut); }
   .hm-pill.on { border-color: #ffc58f; background: #fff6ea; }
   .hm-pill svg { width: 18px; height: 22px; }
   .hm-pill b { font-size: 17px; font-weight: 800; }
@@ -2108,6 +2118,13 @@ function renderHome() {
   const evs = (() => { const T = dateKey(), up = evOn(T, addDays(T, 6)), days = Object.keys(up).sort(); if (!days.length) return '';
     return `<div class="hm-ev">${days.flatMap(k => up[k].map(e => `<div class="${e.b ? 'bday' : ''}"><span>${k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })}${!e.b && e.tm ? ' ' + e.tm : ''}</span>${e.b ? '🎂 ' : ''}${esc(e.t)}</div>`)).slice(0, 6).join('')}</div>`; })();
   const n = p.goals.length, wc = fst().cur, needWater = !!wc && !forestWateredToday();
+  HM_TICK = [];                                       // the rotating line under the streak: today's goals, then what's coming up
+  if (needWater) HM_TICK.push({ k: 'Today’s goal', t: '💧 Water your ' + esc((SEEDS[wc.kind] || SEEDS.oak).name), a: 'water' });
+  p.goals.forEach(g => HM_TICK.push({ k: 'Today’s goal', t: esc(g.n.title), c: g.done ? '✓' : g.t > 1 ? g.d + '/' + g.t : '', done: g.done, a: 'note', id: g.n.id }));
+  { const T = dateKey(), up = evOn(T, addDays(T, 6));
+    Object.keys(up).sort().forEach(k => up[k].forEach(e => HM_TICK.push({ k: 'Coming up', t: (e.b ? '🎂 ' : '') + esc(e.t),
+      c: (k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })) + (!e.b && e.tm ? ' ' + e.tm : ''), a: CAL }))); }
+  HM_TICK = HM_TICK.slice(0, 12);
   const waterRow = needWater ? `<button class="hm-goal hm-water" data-home="water"><i>💧</i><span class="t">Water your ${esc((SEEDS[wc.kind] || SEEDS.oak).name)}</span><span class="c">${wc.days ? `Day ${wc.days}/${GROW_DAYS}` : 'New'}</span></button>` : '';
   $('home').innerHTML = `<div class="home"><div class="hm-hero">
     <p class="hm-hi">${hi}${who}</p>
@@ -2117,6 +2134,7 @@ function renderHome() {
     <p class="hm-cap">${n ? `${p.done} of ${n} daily goal${n === 1 ? '' : 's'} done` : 'Daily goals'}</p>
     <p class="hm-cheer">${cheer}</p>
     ${streakCard()}
+    <div class="hm-tick" id="hmTick"></div>
     <button class="hm-more" data-home="more" aria-label="Show more"><span>${needWater ? 'Water your tree' : n ? 'Today’s goals' : 'More'}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     </div><div class="hm-rest" id="hmRest">
     ${needWater ? '' : `<div class="hm-tiles">${forestHomeCard()}</div>`}
@@ -2124,19 +2142,37 @@ function renderHome() {
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
         <span class="c">${g.done ? '✓' : g.t > 1 ? `${g.d}/${g.t}` : ''}</span></button>`).join('')}</div></section>` : ''}
     ${cal || evs ? `<section class="hm-sec"><h3>Coming up</h3>${cal}${evs}</section>` : ''}
-    <section class="hm-sec"><h3>Go to</h3><div class="hm-links">
-      <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FRIENDS}">Friends</button>
-      <button data-home="${FOREST}">Forest</button><button data-home="${ACCOUNT}">Account</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div></section>
   </div></div>`;
-  hmFit(); requestAnimationFrame(hmFit); hmMoreFade();
+  hmFit(); requestAnimationFrame(hmFit); hmMoreFade(); hmTickStart();
+}
+var HM_TICK = [], HM_TI = 0, HM_TT = null;
+function hmTickShow(anim) {
+  const box = $('hmTick'); if (!box) return;
+  if (!HM_TICK.length) { box.innerHTML = ''; return; }
+  const it = HM_TICK[HM_TI % HM_TICK.length];
+  const html = `<small>${it.k}</small><button class="ht-item${it.done ? ' done' : ''}" data-home="${it.a}"${it.id ? ` data-id="${it.id}"` : ''}><span class="t">${it.t}</span>${it.c ? `<span class="c">${it.c}</span>` : ''}</button>`;
+  if (!anim) { box.innerHTML = html; return; }
+  box.classList.add('out');
+  setTimeout(() => { box.innerHTML = html; box.classList.remove('out'); box.classList.add('in'); void box.offsetWidth; box.classList.remove('in'); }, 260);
+}
+function hmTickStart() {                              // a new item every 3 seconds
+  clearInterval(HM_TT); HM_TI = Math.min(HM_TI, Math.max(0, HM_TICK.length - 1)); hmTickShow(false);
+  if (HM_TICK.length > 1) HM_TT = setInterval(() => {
+    if (!$('hmTick') || $('home').style.display === 'none' || document.hidden) return;
+    if ($('hmTick').matches(':hover')) return;          // hold still while you're pointing at it
+    HM_TI = (HM_TI + 1) % HM_TICK.length; hmTickShow(true);
+  }, 3000);
 }
 function hmFit() {                                    // the first screen of Home fills the view exactly; the rest is below
   const h = document.querySelector('.hm-hero'), home = $('home'); if (!h || !home.clientHeight) return;
   h.style.minHeight = (home.clientHeight - (parseFloat(getComputedStyle(h.parentNode).paddingTop) || 0)) + 'px';
+  const r = $('hmRest'); if (r) r.style.minHeight = (home.clientHeight - 18) + 'px';   // tall enough that the ring and streak leave the screen
 }
 addEventListener('resize', hmFit);
 function hmMoreFade() {                               // the "more" arrow fades once you start scrolling
-  const m = document.querySelector('.hm-more'); if (m) m.classList.toggle('gone', $('home').scrollTop > 40);
+  const m = document.querySelector('.hm-more'), h = document.querySelector('.hm-hero'), y = $('home').scrollTop;
+  if (m) m.classList.toggle('gone', y > 40);
+  if (h) h.style.opacity = Math.max(0, 1 - y / (h.offsetHeight * .55 || 1));   // the ring and streak fade away as you scroll down
 }
 $('home').addEventListener('scroll', hmMoreFade, { passive: true });
 $('home').addEventListener('click', e => {
