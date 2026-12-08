@@ -561,7 +561,8 @@
     box-shadow: 0 1px 2px rgba(0,0,0,.45); }
   #noteTray { width: min(600px, 100vw); }   /* same white half oval as the pen tray at the bottom */
   #noteTray::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 44px; height: 4px; margin-left: -22px; border-radius: 2px; background: #d6d6d6; }
-  #trayWrap { height: 30px !important; clip-path: inset(0 -10px -400px -10px) !important; }
+  #trayWrap { height: 30px !important; left: 50% !important; right: auto !important; width: min(600px, 100vw); translate: -50% 0;   /* only the tray itself opens it, not the whole top edge */
+    clip-path: inset(0 -40px -400px -40px) !important; }
   #trayWrap:not(:hover):not(.open) #noteTray { transform: translate(-50%, calc(-100% + 26px)); }
   #trayWrap.away #noteTray { transform: translate(-50%, calc(-100% + 26px)) !important; }
   @media (max-width: 700px) { #boardHead { height: 46px; } #boardHead span { font-size: 28px; } #boardHead .plate { margin: 0 10px; height: 34px; border-radius: 10px; } }
@@ -620,8 +621,8 @@
   body.erasing .inklayer { cursor: var(--toolcur, cell); }
   body.pinning .note { cursor: var(--toolcur, copy); }
   /* Writing tools: hover the bottom edge and a half-oval tray slides up (same feel as the sticky-note pad) */
-  #inkWrap { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; z-index: 40; display: none;
-    clip-path: inset(-400px 0 0 0); }
+  #inkWrap { position: absolute; left: 50%; width: min(600px, 100vw); translate: -50% 0; bottom: 0; height: 22px; z-index: 40; display: none;   /* only the tray itself opens it */
+    clip-path: inset(-400px -40px 0 -40px); }
   #inkDock { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, calc(100% - 10px)); display: flex;
     align-items: flex-end; justify-content: center; gap: 3px; height: 84px; padding: 0 78px 14px;
     background: #fff; border: 1px solid var(--line); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
@@ -1278,7 +1279,7 @@
     #noteTray { width: 100%; height: 104px; gap: 6px; border-radius: 0 0 40% 40% / 0 0 70% 70%; padding-top: 14px; }
     #noteTray .pad { width: 36px; height: 36px; }
     #noteTray .hint { bottom: 22px; }
-    #inkWrap { height: 28px; }
+    #inkWrap { height: 28px; width: min(460px, 100vw); }
     #inkDock { width: min(370px, 98vw); padding: 0 10px 12px; gap: 2px; height: auto; min-height: 70px; flex-wrap: wrap; justify-content: center;
       border-radius: 50% 50% 0 0 / 100% 100% 0 0; padding: 22px 34px 12px; width: min(460px, 100vw); }   /* a half oval holding the tools */
     #inkDock .tool { padding: 8px 10px; }
