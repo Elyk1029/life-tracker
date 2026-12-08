@@ -302,7 +302,6 @@
   .due { font-size: 11px; color: rgba(0,0,0,.6); text-decoration: underline dotted; text-underline-offset: 2px; }
   .dates .dr { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 2px; }
   .rptb { font: inherit; font-size: 11px; color: rgba(0,0,0,.5); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
-  .chip.rptc { opacity: .6; outline: 1px dashed rgba(0,0,0,.3); outline-offset: -1px; }
   .rptb:hover { color: rgba(0,0,0,.8); }
   .rptb.on { color: #2f7d4f; font-weight: 600; }
   .rptm { position: absolute; top: 30px; left: 50%; translate: -50% 0; z-index: 6; display: flex; gap: 3px; padding: 4px;
@@ -3116,17 +3115,13 @@ function renderCal() {
   const startDow = new Date(y, mo - 1, 1).getDay(), daysIn = new Date(y, mo, 0).getDate();
   const weeks = Math.ceil((startDow + daysIn) / 7);
   const EV = evOn(dateKey(new Date(y, mo - 1, 1 - startDow)), dateKey(new Date(y, mo - 1, weeks * 7 - startDow)));
-  const ONG = ongoingNotes(), gridEnd = dateKey(new Date(y, mo - 1, weeks * 7 - startDow)), RUP = {};
-  Object.keys(S.goals).filter(k => k.length === 10).forEach(k => S.goals[k].forEach(n => {   // repeating notes: the copies still to come, shown ahead of time
-    if (!RPT[n.rpt] || n.rptTo || isSocial(n)) return;
-    for (let d = rptStep(n, n.start || k), g = 0; d <= gridEnd && g < 800; d = rptStep(n, d), g++) if (d > T) (RUP[d] = RUP[d] || []).push({ ...n, _rpt: 1 });
-  }));
+  const ONG = ongoingNotes();
   html += '<div class="grid">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="dow">${d}</div>`).join('');
   for (let i = 0; i < weeks * 7; i++) {
     const date = new Date(y, mo - 1, 1 - startDow + i), k = dateKey(date), inMonth = date.getMonth() === mo - 1;
     const ong = ONG.filter(o => o.from <= k && k <= o.to).map(o => o.n);   // notes still going: on every day from their start
-    const notes = (byDay[k] || []).concat(ong, RUP[k] || []), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
-    const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${n._rpt ? ' ongoing ahead rptc' : isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg"${n._rpt ? ' title="Repeats: a fresh copy lands on your Board this day"' : ''}>${n._rpt ? '↻ ' : ''}${esc(n.title)}</div>`).join('');
+    const notes = (byDay[k] || []).concat(ong), evs = EV[k] || [], evShow = evs.slice(0, notes.length ? 1 : 2), room = 3 - evShow.length;
+    const chips = evShow.map(evChip).join('') + notes.slice(0, room).map(n => `<div class="chip${isDone(n) ? '' : ' ongoing'}${k > T ? ' ahead' : ''}" style="${noteBg(n)};--r:${tilt(n.id) * 1.4}deg">${esc(n.title)}</div>`).join('');
     const hidden = evs.length - evShow.length + Math.max(0, notes.length - room);
     const more = hidden > 0 ? `<div class="more">+${hidden} more</div>` : '';
     const openTxt = '';
