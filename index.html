@@ -870,6 +870,15 @@
   .hm-tiles { display: grid; grid-template-columns: 1fr; gap: 12px; text-align: left; }
   .hm-pill { display: inline-flex; align-items: center; gap: 5px; margin: -10px auto 20px; padding: 5px 14px 5px 10px; border-radius: 99px; background: #fff; border: 1px solid var(--line); }
   .hm-water > i { display: grid; place-items: center; background: #e3f0fb !important; font-style: normal; font-size: 11px; }
+  #home { scroll-snap-type: y proximity; scroll-padding-top: 18px; }
+  .hm-hero { position: relative; min-height: calc(100dvh - 58px - 34px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 70px; box-sizing: border-box; scroll-snap-align: start; }
+  .hm-hero .hm-pill { margin: 4px auto 0; }
+  .hm-rest { scroll-snap-align: start; padding-top: 4px; }
+  .hm-more { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 0; background: none; border: 0; color: var(--mut); font: inherit; font-size: 12.5px; cursor: pointer; transition: opacity .3s; animation: hmBob 1.8s ease-in-out infinite; }
+  .hm-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .hm-more:hover { color: var(--text); }
+  .hm-more.gone { opacity: 0; pointer-events: none; }
+  @keyframes hmBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
   .hm-pill.on { border-color: #ffc58f; background: #fff6ea; }
   .hm-pill svg { width: 18px; height: 22px; }
   .hm-pill b { font-size: 17px; font-weight: 800; }
@@ -2054,7 +2063,7 @@ function renderHome() {
     return `<div class="hm-ev">${days.flatMap(k => up[k].map(e => `<div class="${e.b ? 'bday' : ''}"><span>${k === T ? 'Today' : k === addDays(T, 1) ? 'Tomorrow' : fmtK(k, { weekday: 'short' })}${!e.b && e.tm ? ' ' + e.tm : ''}</span>${e.b ? '🎂 ' : ''}${esc(e.t)}</div>`)).slice(0, 6).join('')}</div>`; })();
   const n = p.goals.length, wc = fst().cur, needWater = !!wc && !forestWateredToday();
   const waterRow = needWater ? `<button class="hm-goal hm-water" data-home="water"><i>💧</i><span class="t">Water your ${esc((SEEDS[wc.kind] || SEEDS.oak).name)}</span><span class="c">${wc.days ? `Day ${wc.days}/${GROW_DAYS}` : 'New'}</span></button>` : '';
-  $('home').innerHTML = `<div class="home">
+  $('home').innerHTML = `<div class="home"><div class="hm-hero">
     <p class="hm-hi">${hi}${who}</p>
     <p class="hm-date">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
     <div class="hm-ring">${ringSVG(p.goals)}
@@ -2062,6 +2071,8 @@ function renderHome() {
     <p class="hm-cap">${n ? `${p.done} of ${n} daily goal${n === 1 ? '' : 's'} done` : 'Daily goals'}</p>
     <p class="hm-cheer">${cheer}</p>
     ${streakCard()}
+    <button class="hm-more" data-home="more" aria-label="Show more"><span>${needWater ? 'Water your tree' : n ? 'Today’s goals' : 'More'}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div><div class="hm-rest" id="hmRest">
     ${needWater ? '' : `<div class="hm-tiles">${forestHomeCard()}</div>`}
     ${n || needWater ? `<section class="hm-sec"><h3>Today’s goals</h3><div class="hm-list">${waterRow}${p.goals.map(g => `<button class="hm-goal${g.done ? ' done' : ''}" data-home="note" data-id="${g.n.id}">
         <i style="${noteBg(g.n) || '--n:#fff3a8'}"></i><span class="t">${esc(g.n.title)}</span>
@@ -2070,14 +2081,25 @@ function renderHome() {
     <section class="hm-sec"><h3>Go to</h3><div class="hm-links">
       <button data-home="${BOARD}">Board</button><button data-home="${CAL}">Calendar</button><button data-home="${FOREST}">Forest</button>
       <button data-home="${FRIENDS}">Friends</button><button data-home="${ACCOUNT}">Account</button><button data-home="inbox">Inbox${unread ? ` <em>${unread}</em>` : ''}</button></div></section>
-  </div>`;
+  </div></div>`;
+  hmFit(); requestAnimationFrame(hmFit); hmMoreFade();
 }
+function hmFit() {                                    // the first screen of Home fills the view exactly; the rest is below
+  const h = document.querySelector('.hm-hero'), home = $('home'); if (!h || !home.clientHeight) return;
+  h.style.minHeight = (home.clientHeight - (parseFloat(getComputedStyle(h.parentNode).paddingTop) || 0)) + 'px';
+}
+addEventListener('resize', hmFit);
+function hmMoreFade() {                               // the "more" arrow fades once you start scrolling
+  const m = document.querySelector('.hm-more'); if (m) m.classList.toggle('gone', $('home').scrollTop > 40);
+}
+$('home').addEventListener('scroll', hmMoreFade, { passive: true });
 $('home').addEventListener('click', e => {
   const b = e.target.closest('[data-home]'); if (!b) return;
   const a = b.dataset.home;
   if (a === 'note') return goToNote(b.dataset.id);
   if (a === 'inbox') return openInbox();
   if (a === 'water') { e.stopPropagation(); return forestWater(); }
+  if (a === 'more') return $('hmRest').scrollIntoView({ behavior: 'smooth', block: 'start' });
   openTree(a);
 });
 function goToNote(id) {                              // open the Board at a note and make it glow for a moment
